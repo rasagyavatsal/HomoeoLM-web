@@ -170,7 +170,8 @@ function sidebar() {
   return screen.getByRole('navigation', { name: 'Chats' })
 }
 
-async function initialSignInDialog() {
+async function openSignInDialog() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
   return screen.findByRole('dialog', { name: 'Sign in' })
 }
 
@@ -186,31 +187,42 @@ beforeEach(() => {
   fake.anonSignIns = 0
 })
 
-it('blocks signed-out users on a non-dismissible sign-in dialog and shows the reference notice only after sign-in', async () => {
+it('shows the open homepage when signed out, prompts to sign in on submit while preserving the draft, and shows the reference notice only after sign-in', async () => {
   localStorage.removeItem(NOTICE_KEY)
-  serve()
+  const { requests } = serve()
   render(<App />)
 
-  const dialog = await initialSignInDialog()
-  expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
+  const composer = await screen.findByRole('textbox', { name: 'Your question' })
+  expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Historical reference only' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+  expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
+  expect(screen.getByRole('link', { name: 'Plans & Billing' })).toHaveAttribute('href', '/billing')
 
-  // Escape, native close events, and backdrop clicks cannot dismiss the mandatory sign-in gate.
-  expect(dialog).toHaveAttribute('data-mandatory', '')
-  await userEvent.keyboard('{Escape}')
-  dialog.dispatchEvent(new Event('close'))
-  await userEvent.click(dialog)
-  expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
+  // Entering a prompt opens a dismissible sign-in dialog without sending /api/chat or clearing the draft.
+  await userEvent.type(composer, 'Pulsatilla keynotes?{Enter}')
+  expect(requests).not.toContain('POST /api/chat')
+  const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+  expect(dialog).not.toHaveAttribute('data-mandatory')
+  expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
 
-  await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
-  await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
+  // Closing the dialog returns to the homepage with the typed prompt intact.
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Pulsatilla keynotes?')
+
+  // Submitting again and completing sign-in carries the draft into the workspace and reveals the reference notice.
+  await userEvent.click(screen.getByRole('button', { name: 'Send question' }))
+  const reopened = await screen.findByRole('dialog', { name: 'Sign in' })
+  await userEvent.type(within(reopened).getByLabelText('Email'), 'alice@example.com')
+  await userEvent.type(within(reopened).getByLabelText('Password'), 'secret123')
+  await userEvent.click(within(reopened).getByRole('button', { name: 'Sign in' }))
 
   expect(await screen.findByRole('dialog', { name: 'Historical reference only' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Pulsatilla keynotes?')
 })
 
-it('blocks anonymous sessions on the mandatory sign-in dialog and merges legacy chats on sign-in', async () => {
+it('prompts anonymous sessions to sign in on submit and merges legacy chats on sign-in', async () => {
   fake.account = GUEST_ANON
   await new LocalLibrary().save({
     id: 'local-1',
@@ -225,9 +237,9 @@ it('blocks anonymous sessions on the mandatory sign-in dialog and merges legacy 
   const { store, requests } = serve()
   render(<App />)
 
-  const dialog = await initialSignInDialog()
-  expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Your question' }), 'Ask as anon{Enter}')
+  expect(requests).not.toContain('POST /api/chat')
+  const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
 
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
@@ -300,7 +312,7 @@ it('keeps newly created unverified accounts on a non-dismissible verification sc
   const { store } = serve()
   render(<App />)
 
-  const dialog = await initialSignInDialog()
+  const dialog = await openSignInDialog()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Create an account' }))
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
@@ -337,8 +349,8 @@ it('lets an unverified account delete itself from the verification screen', asyn
   const confirm = await screen.findByRole('dialog', { name: 'Delete your account?' })
   await userEvent.click(within(confirm).getByRole('button', { name: 'Delete account' }))
 
-  const signIn = await initialSignInDialog()
-  expect(within(signIn).getByRole('status')).toHaveTextContent('Your account and its chats were deleted.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your account and its chats were deleted.')
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(requests).toContain('DELETE /api/account')
 })
 
@@ -401,7 +413,8 @@ it('fails closed when /api/config fails instead of entering guest mode', async (
   expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
 
   await userEvent.click(within(errorDialog).getByRole('button', { name: 'Try again' }))
-  expect(await initialSignInDialog()).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Your question' })).toBeInTheDocument()
 })
 
 it('undoes a rating that could not be saved', async () => {
@@ -420,7 +433,7 @@ it('undoes a rating that could not be saved', async () => {
   expect(helpful).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('signs out back to the mandatory sign-in screen', async () => {
+it('signs out back to the signed-out homepage without leaving private chats visible', async () => {
   fake.account = ALICE
   serve({ chat: [() => answerStream('Private answer.')] })
   render(<App />)
@@ -431,9 +444,10 @@ it('signs out back to the mandatory sign-in screen', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'alice@example.com' }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
-  expect(await initialSignInDialog()).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.queryByText('Private answer.')).not.toBeInTheDocument()
-  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Chats' })).not.toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('')
 })
 
 it('does not leak an unsaved guest pending answer into a newly signed-in account', async () => {
@@ -454,7 +468,7 @@ it('does not leak an unsaved guest pending answer into a newly signed-in account
   const { requests } = serve()
   render(<App />)
 
-  const dialog = await initialSignInDialog()
+  const dialog = await openSignInDialog()
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
@@ -477,8 +491,8 @@ it('deletes the account after confirmation with subscription warning', async () 
   expect(within(dialog).getByText(/active subscription/i)).toBeInTheDocument()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete account' }))
 
-  const signIn = await initialSignInDialog()
-  expect(within(signIn).getByRole('status')).toHaveTextContent('Your account and its chats were deleted.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your account and its chats were deleted.')
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(requests).toContain('DELETE /api/account')
 })
 
@@ -499,7 +513,7 @@ it('explains a failed sign-in and offers a password reset', async () => {
   serve()
   render(<App />)
 
-  const dialog = await initialSignInDialog()
+  const dialog = await openSignInDialog()
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'wrong')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))

@@ -111,6 +111,7 @@ function routeHtmlPlugin(): Plugin {
             /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,
             `<link rel="canonical" href="${meta.canonical}" />`,
           )
+          .replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root"></div>')
           .replace(
             /<noscript>[\s\S]*?<\/noscript>/,
             `<noscript><main style="max-width:42rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6;"><h1>${title}</h1><p>${description}</p><p>Enable JavaScript to read the full ${heading} or <a href="/">return to HomoeoLM</a> · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>.</p></main></noscript>`,

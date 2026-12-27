@@ -1,7 +1,8 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import { BrandLogo } from '@/components/BrandMark'
 import type { RoutePath } from '@/lib/router'
-import type { BillingStatus, ChatSummary, ClientConfig } from './contracts.ts'
+import type { BillingStatus, ChatMode, ChatSummary, ClientConfig } from './contracts.ts'
 import { AccountControls } from './AccountControls.tsx'
 import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
@@ -14,6 +15,7 @@ import {
   AccountLibrary,
   type ChatLibrary,
   LocalLibrary,
+  answerMode,
   isRatingClient,
   moveIntoAccount,
   openChat,
@@ -68,6 +70,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
   const [configAttempt, setConfigAttempt] = useState(0)
   const [notice, setNotice] = useState<NoticeState | null>(null)
   const [workspaceKey, setWorkspaceKey] = useState(0)
+  const [draft, setDraft] = useState('')
+  const [authOpen, setAuthOpen] = useState(false)
   const deletedRef = useRef<DeletedChat | null>(null)
   const previousSession = useRef<{ kind: SessionKind; key: string; uid?: string } | null>(null)
   const accountRef = useRef<Account | null | undefined>(account)
@@ -289,6 +293,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     deletedRef.current = null
     openChat.set(null)
     pendingAnswer.clear()
+    setDraft('')
+    setAuthOpen(false)
     auth?.signOut().catch((error: unknown) => notify(`Signing out failed. ${errorMessage(error)}`))
   }
 
@@ -306,6 +312,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     deletedRef.current = null
     openChat.set(null)
     pendingAnswer.clear()
+    setDraft('')
+    setAuthOpen(false)
     await auth.signOut().catch(() => {})
     notify('Your account and its chats were deleted.')
   }
@@ -329,18 +337,24 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     setRestoreSignal((count) => count + 1)
   }, [])
 
-  const mustSignIn = Boolean(auth && account !== undefined && (account === null || account.anonymous))
+  const signedOut = Boolean(auth && account !== undefined && (account === null || account.anonymous))
   const mustVerify = Boolean(auth && account && !account.anonymous && !account.verified)
   const authLoading = !configError && account === undefined
-  const gated = configError || authLoading || mustSignIn || mustVerify
+  const signedIn = !configError && !authLoading && !signedOut && !mustVerify
+
+  useEffect(() => {
+    if (!signedOut) setAuthOpen(false)
+  }, [signedOut])
 
   return (
     <div className="hr-chat">
-      {!gated && (
+      {signedIn && (
         <Workspace
           key={workspaceKey}
           library={library}
           drawer={drawer}
+          draft={draft}
+          onDraftChange={setDraft}
           notify={notify}
           deletedRef={deletedRef}
           restoreSignal={restoreSignal}
@@ -365,6 +379,15 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           }
         />
       )}
+      {signedOut && (
+        <SignedOutHome
+          drawer={drawer}
+          draft={draft}
+          onDraftChange={setDraft}
+          onRequireAuth={() => setAuthOpen(true)}
+          onNavigate={onNavigate}
+        />
+      )}
       {configError && (
         <Dialog
           title="Could not connect"
@@ -380,7 +403,9 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           </button>
         </Dialog>
       )}
-      {mustSignIn && auth && <AuthDialog auth={auth} notice={notice?.text} />}
+      {signedOut && authOpen && auth && (
+        <AuthDialog auth={auth} onClose={() => setAuthOpen(false)} notice={notice?.text} />
+      )}
       {mustVerify && auth && account && (
         <VerifyEmailDialog
           email={account.email}
@@ -389,8 +414,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           onDeleteAccount={deleteAccount}
         />
       )}
-      {!gated && <PractitionerNotice />}
-      {!gated && notice && (
+      {signedIn && <PractitionerNotice />}
+      {(signedIn || (signedOut && !authOpen)) && notice && (
         <div className="toast" role="alert">
           <p>{notice.text}</p>
           {notice.restorable && (
@@ -407,10 +432,93 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
   )
 }
 
+function SignedOutHome({
+  drawer,
+  draft,
+  onDraftChange,
+  onRequireAuth,
+  onNavigate,
+}: {
+  drawer: boolean
+  draft: string
+  onDraftChange: (value: string) => void
+  onRequireAuth: () => void
+  onNavigate?: ((to: RoutePath) => void) | undefined
+}) {
+  const [mode, setModeState] = useState<ChatMode>(() => answerMode.get())
+  const setMode = useCallback((next: ChatMode) => {
+    setModeState(next)
+    answerMode.set(next)
+  }, [])
+
+  const handleLink = (to: RoutePath) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    onNavigate(to)
+  }
+
+  return (
+    <div className="app app-public">
+      <main className="main" data-empty>
+        <header className="topbar topbar-public">
+          <div className="topbar-brand">
+            <BrandLogo className="brand-logo" />
+            <span className="visually-hidden">HomoeoLM</span>
+          </div>
+          <button type="button" className="button button-primary topbar-signin" onClick={onRequireAuth}>
+            Sign in
+          </button>
+        </header>
+
+        <div className="scroller scroller-empty">
+          <MossPixels />
+          <div className="reading empty-hero">
+            <Welcome />
+            <div className="empty-composer">
+              <Composer
+                draft={draft}
+                onDraftChange={onDraftChange}
+                mode={mode}
+                onModeChange={setMode}
+                compact={drawer}
+                busy={false}
+                onAsk={() => {
+                  onRequireAuth()
+                  return false
+                }}
+                onStop={() => {}}
+              />
+            </div>
+          </div>
+          <footer className="home-footer">
+            <p className="home-footer-note">
+              HomoeoLM is an educational AI reference tool built on classical homoeopathic materia medica and
+              repertories. Historical reference only; not medical advice.
+            </p>
+            <nav className="home-footer-links" aria-label="Footer links">
+              <a href="/billing" onClick={handleLink('/billing')}>
+                Plans &amp; Billing
+              </a>
+              <a href="/privacy" onClick={handleLink('/privacy')}>
+                Privacy Policy
+              </a>
+              <a href="/terms" onClick={handleLink('/terms')}>
+                Terms of Use
+              </a>
+            </nav>
+          </footer>
+        </div>
+      </main>
+    </div>
+  )
+}
+
 interface WorkspaceProps {
   /** Where chats are saved; null while that is being worked out. */
   library: ChatLibrary | null
   drawer: boolean
+  draft: string
+  onDraftChange: (value: string) => void
   notify: (message: string, restorable?: boolean) => void
   deletedRef: { current: DeletedChat | null }
   restoreSignal: number
@@ -429,6 +537,8 @@ interface WorkspaceProps {
 function Workspace({
   library,
   drawer,
+  draft,
+  onDraftChange: setDraft,
   notify: setNotice,
   deletedRef,
   restoreSignal,
@@ -443,7 +553,6 @@ function Workspace({
   const [chats, setChats] = useState<ChatSummary[] | null>(null)
   const [reopen] = useState(() => openChat.get())
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [draft, setDraft] = useState('')
   const composer = useRef<ComposerHandle>(null)
 
   // Chats answered before there is a library to save to, saved once there is one.

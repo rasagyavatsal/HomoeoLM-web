@@ -23,7 +23,8 @@ interface ComposerProps {
   onModeChange: (mode: ChatMode) => void
   compact?: boolean
   busy: boolean
-  onAsk: (question: string) => void
+  /** Return `false` to keep the draft in the composer (for example when prompting to sign in). */
+  onAsk: (question: string) => boolean | void
   onStop: () => void
   onFocus?: (() => void) | undefined
   ref?: Ref<ComposerHandle>
@@ -62,8 +63,7 @@ export function Composer({
   function submit(event?: FormEvent) {
     event?.preventDefault()
     if (!canSend) return
-    onAsk(draft)
-    onDraftChange('')
+    if (onAsk(draft) !== false) onDraftChange('')
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {

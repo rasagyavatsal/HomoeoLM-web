@@ -55,9 +55,13 @@ export async function emailedLink(
   return link!
 }
 
-/** Wait for the mandatory sign-in dialog to be open, returning a handle that survives mode switches. */
+/** Open the sign-in dialog from the signed-out homepage, returning a handle that survives mode switches. */
 export async function openSignIn(page: Page) {
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'Sign in' })
+  if (!(await dialog.isVisible())) {
+    await page.getByRole('button', { name: 'Sign in' }).click()
+  }
+  await expect(dialog).toBeVisible()
   return page.getByRole('dialog')
 }
 

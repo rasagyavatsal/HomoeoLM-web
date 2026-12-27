@@ -23,16 +23,19 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('blocks signed-out users on a non-dismissible sign-in dialog', async ({ page }) => {
-  const dialog = await openSignIn(page)
-  await expect(dialog.getByRole('button', { name: 'Close' })).toBeHidden()
-  await expect(page.getByLabel('Your question')).toBeHidden()
+test('shows the open homepage to signed-out users and prompts to sign in when a prompt is submitted', async ({ page }) => {
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeHidden()
+  const composer = page.getByLabel('Your question')
+  await expect(composer).toBeVisible()
+  await composer.fill('Pulsatilla keynotes')
+  await composer.press('Enter')
 
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await dialog.click({ position: { x: 2, y: 2 }, force: true })
+  const dialog = page.getByRole('dialog', { name: 'Sign in' })
   await expect(dialog).toBeVisible()
-  await expect(page.getByLabel('Your question')).toBeHidden()
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(composer).toHaveValue('Pulsatilla keynotes')
 })
 
 test('keeps a newly created account on the verify-email screen until verified', async ({ page, request }) => {
@@ -120,14 +123,14 @@ test('opens a saved chat on another device', async ({ page, request, browser }) 
   await other.close()
 })
 
-test('signs out back to the mandatory sign-in screen and back in to the account’s chats', async ({ page, request }) => {
+test('signs out back to the signed-out homepage and back in to the account’s chats', async ({ page, request }) => {
   const user = await createUser(request)
   await signIn(page, user)
   await askAndSave(page, 'fear of the dark')
 
   await chooseFromAccountMenu(page, user.email, 'Sign out')
-  await openSignIn(page)
-  await expect(page.getByLabel('Your question')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeHidden()
 
   await signIn(page, user)
   await expect(chatList(page)).toHaveText(['fear of the dark'])
@@ -153,8 +156,8 @@ test('deletes the account and its chats', async ({ page, request }) => {
   const dialog = page.getByRole('dialog', { name: 'Delete your account?' })
   await dialog.getByRole('button', { name: 'Delete account' }).click()
 
+  await expect(page.getByRole('alert')).toContainText('Your account and its chats were deleted.')
   const signInDialog = await openSignIn(page)
-  await expect(signInDialog.getByRole('status')).toContainText('Your account and its chats were deleted.')
   await signInDialog.getByLabel('Email').fill(user.email)
   await signInDialog.getByLabel('Password').fill(user.password)
   await signInDialog.getByRole('button', { name: 'Sign in', exact: true }).click()

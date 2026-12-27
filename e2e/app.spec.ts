@@ -49,5 +49,6 @@ test('fails closed when /api/config cannot be reached and recovers on retry', as
 
   fail = false
   await errorDialog.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByLabel('Your question')).toBeVisible()
 })

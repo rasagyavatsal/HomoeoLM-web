@@ -63,7 +63,7 @@ export function AuthDialog({
       description={
         mode === 'reset'
           ? undefined
-          : 'Sign in with Google or a verified email address to ask questions and sync your chats.'
+          : 'Sign in to HomoeoLM with Google or a verified email address to ask questions and sync your chats.'
       }
       onClose={onClose}
     >
