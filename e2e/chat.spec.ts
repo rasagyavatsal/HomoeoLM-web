@@ -1,6 +1,6 @@
 import { openSignedIn } from './accounts.ts'
 import { ask, expect, replies, test, unique } from './fixtures.ts'
-import { CHAT_LIMIT, FAIL_ONCE, SLOW, SUMMARY_PREFIX } from '../../HomeoRemedica-server/e2e/scenario.ts'
+import { CHAT_LIMIT, FAIL_ONCE, SLOW, SUMMARY_PREFIX } from './scenario.ts'
 
 test.beforeEach(async ({ page, request }) => {
   await openSignedIn(page, request)
