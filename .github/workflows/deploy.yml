@@ -30,7 +30,7 @@ on:
         default: github-deployer@homeoremedica.iam.gserviceaccount.com
       api_origin:
         type: string
-        default: https://homeoremedica-619837289655.asia-south1.run.app
+        default: https://homoeolm-619837289655.asia-south1.run.app
 
 permissions:
   contents: read
