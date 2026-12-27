@@ -44,23 +44,23 @@ jobs:
       cancel-in-progress: false
     defaults:
       run:
-        working-directory: HomeoRemedica-web
+        working-directory: HomoeoLM-web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: HomeoRemedica-web
+          path: HomoeoLM-web
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: rasagyavatsal/HomeoRemedica-server
+          repository: rasagyavatsal/HomoeoLM-server
           ref: ${{ github.ref_name }}
-          path: HomeoRemedica-server
-      - name: Check the API contracts match HomeoRemedica-server's
-        run: diff -u ../HomeoRemedica-server/src/contracts.ts src/web/contracts.ts
+          path: HomoeoLM-server
+      - name: Check the API contracts match HomoeoLM-server's
+        run: diff -u ../HomoeoLM-server/src/contracts.ts src/web/contracts.ts
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: HomeoRemedica-web/package-lock.json
+          cache-dependency-path: HomoeoLM-web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test
