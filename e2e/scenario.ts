@@ -7,7 +7,7 @@ export const WEB_E2E_PORT = 8102
 export const WEB_E2E_URL = `http://127.0.0.1:${WEB_E2E_PORT}`
 
 // A `demo-` project runs only in the emulators and needs no Firebase project.
-export const PROJECT_ID = 'demo-homeoremedica'
+export const PROJECT_ID = 'demo-homoeolm'
 export const API_KEY = 'e2e-api-key'
 export const AUTH_EMULATOR = '127.0.0.1:9099'
 export const FIRESTORE_EMULATOR = '127.0.0.1:8086'

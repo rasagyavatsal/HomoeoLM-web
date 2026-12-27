@@ -1,12 +1,10 @@
-import { existsSync } from 'node:fs'
-
 import { defineConfig, devices } from '@playwright/test'
 
 import { E2E_URL, PROJECT_ID, WEB_E2E_PORT, WEB_E2E_URL } from './e2e/scenario.ts'
 
 const CI = Boolean(process.env.CI)
 // The e2e API and the Firebase emulators run from a sibling HomoeoLM-server checkout.
-const SERVER = existsSync('../HomoeoLM-server') ? '../HomoeoLM-server' : '../HomeoRemedica-server'
+const SERVER = '../HomoeoLM-server'
 
 export default defineConfig({
   testDir: 'e2e',

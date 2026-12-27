@@ -1,10 +1,8 @@
-import { existsSync } from 'node:fs'
-
 import { defineConfig, devices } from '@playwright/test'
 
 // The production server in a sibling HomoeoLM-server checkout with the keys in its `.env`, so these tests use the
 // real providers. The web app calls it from its own port.
-const SERVER = existsSync('../HomoeoLM-server') ? '../HomoeoLM-server' : '../HomeoRemedica-server'
+const SERVER = '../HomoeoLM-server'
 const API_PORT = 8101
 const API_URL = `http://127.0.0.1:${API_PORT}`
 const WEB_PORT = 8103
