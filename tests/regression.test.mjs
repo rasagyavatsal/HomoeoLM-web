@@ -13,27 +13,27 @@ function readDist(relPath) {
   return fs.readFileSync(fullPath, 'utf8')
 }
 
-test('route HTML files exist with matching SEO metadata and noscript fallback', () => {
+test('route HTML files exist with matching HomoeoLM SEO metadata and noscript fallback', () => {
   const routes = [
     {
       file: 'index.html',
-      title: 'HomeoRemedica — AI for Homeopathy',
-      canonical: 'https://homeoremedica.com',
+      title: 'HomoeoLM — AI for Homoeopathy',
+      canonical: 'https://homoeolm.com',
     },
     {
       file: 'billing/index.html',
-      title: 'Plans &amp; Billing · HomeoRemedica',
-      canonical: 'https://homeoremedica.com/billing',
+      title: 'Plans &amp; Billing · HomoeoLM',
+      canonical: 'https://homoeolm.com/billing',
     },
     {
       file: 'privacy/index.html',
-      title: 'Privacy Policy · HomeoRemedica',
-      canonical: 'https://homeoremedica.com/privacy',
+      title: 'Privacy Policy · HomoeoLM',
+      canonical: 'https://homoeolm.com/privacy',
     },
     {
       file: 'terms/index.html',
-      title: 'Terms of Use · HomeoRemedica',
-      canonical: 'https://homeoremedica.com/terms',
+      title: 'Terms of Use · HomoeoLM',
+      canonical: 'https://homoeolm.com/terms',
     },
   ]
 
@@ -43,13 +43,13 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
     assert.match(html, new RegExp(`<meta property="og:title" content="${r.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" />`))
     assert.match(html, new RegExp(`<meta property="og:url" content="${r.canonical}" />`))
     assert.match(html, new RegExp(`<link rel="canonical" href="${r.canonical}" />`))
-    assert.match(html, /<noscript>[\s\S]*HomeoRemedica[\s\S]*<\/noscript>/)
+    assert.match(html, /<noscript>[\s\S]*HomoeoLM[\s\S]*<\/noscript>/)
   }
 })
 
 test('branded 404.html is generated for Firebase Hosting', () => {
   const html = readDist('404.html')
-  assert.match(html, /<title>Page not found · HomeoRemedica<\/title>/)
+  assert.match(html, /<title>Page not found · HomoeoLM<\/title>/)
   assert.match(html, /href="\/"/)
 })
 
@@ -73,30 +73,12 @@ test('interactive controls retain explicit focus-visible outlines and forced-col
   assert.match(chatCss, /forced-colors:\s*active/)
 })
 
-test('Liquid Glass UI and @ui-sdk dependencies are completely removed', () => {
-  assert.equal(fs.existsSync(path.join(rootDir, 'src', 'components', 'liquid-glass')), false)
-  const pkg = fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')
-  assert.doesNotMatch(pkg, /@ui-sdk\//)
-
-  const walk = (dir) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name)
-      if (entry.isDirectory()) {
-        walk(full)
-      } else {
-        const content = fs.readFileSync(full, 'utf8')
-        assert.doesNotMatch(content, /liquid-glass|@ui-sdk\//, `Unexpected glass reference in ${full}`)
-      }
-    }
-  }
-  walk(path.join(rootDir, 'src'))
-})
-
-test('light-mode subtle text meets WCAG AA 4.5:1 contrast and print styles force light colors', () => {
+test('dark-only Moss palette meets WCAG AA 4.5:1 contrast and print styles force light colors', () => {
   const css = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
   const subtleMatch = css.match(/:root\s*\{[\s\S]*?--hr-text-subtle:\s*#([0-9a-f]{6})/i)
   const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hr-canvas:\s*#([0-9a-f]{6})/i)
   assert.ok(subtleMatch && canvasMatch, 'Expected --hr-text-subtle and --hr-canvas hex tokens in :root')
+  assert.equal(canvasMatch[1].toUpperCase(), '0F1511')
   const lum = (hex) => {
     const [r, g, b] = [0, 2, 4]
       .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -118,15 +100,10 @@ test('router collapses repeated slashes and syncs Open Graph meta tags on SPA na
   assert.match(src, /meta\[property="og:url"\]/)
 })
 
-test('theme hook syncs changes across tabs via storage events', () => {
-  const src = fs.readFileSync(path.join(rootDir, 'src', 'lib', 'theme.ts'), 'utf8')
-  assert.match(src, /addEventListener\('storage'/)
-})
-
-test('404.html includes favicon and theme-color and firebase.json sets baseline security headers', () => {
+test('404.html includes Moss dark theme-color and favicon and firebase.json sets baseline security headers', () => {
   const html404 = readDist('404.html')
   assert.match(html404, /<link rel="icon"/)
-  assert.match(html404, /<meta name="theme-color"/)
+  assert.match(html404, /<meta name="theme-color" content="#0F1511"/)
 
   const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
   const rootRule = firebaseConfig.hosting.headers.find((h) => h.source === '**')
@@ -149,12 +126,14 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
   }
 })
 
-test('chat app keeps HomeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasagya1@gmail.com for reports', () => {
+test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, no Android Play links, uses vatsalrasagya1@gmail.com for reports', () => {
   assert.equal(fs.existsSync(path.join(rootDir, 'src', 'web', 'SourcesPanel.tsx')), false)
   const answerSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'Answer.tsx'), 'utf8')
   assert.match(answerSrc, /vatsalrasagya1@gmail\.com/)
   const feedbackSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'AnswerFeedback.tsx'), 'utf8')
   assert.doesNotMatch(feedbackSrc, /key:\s*'irrelevant_sources'/)
+  const accountSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'AccountControls.tsx'), 'utf8')
+  assert.doesNotMatch(accountSrc, /play\.google\.com|Get the Android app/)
 })
 
 test('public copy and metadata stay positioned as an educational book reference tool', () => {

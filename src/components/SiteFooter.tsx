@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 
-import { BrandMark, BrandWordmark } from '@/components/BrandMark'
+import { BrandLogo } from '@/components/BrandMark'
 import { CONTACT_EMAIL } from '@/data/content'
 import type { RoutePath } from '@/lib/router'
 
@@ -25,10 +25,10 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
           <a
             href="/"
             onClick={handleLink('/')}
-            className="inline-flex items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+            aria-label="HomoeoLM"
+            className="inline-flex items-center rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
           >
-            <BrandMark />
-            <BrandWordmark />
+            <BrandLogo className="h-6 w-auto" />
           </a>
           <p className="mt-1.5 text-[13px] text-[var(--hr-text-muted)]">
             AI reference tool for classical homoeopathic texts.

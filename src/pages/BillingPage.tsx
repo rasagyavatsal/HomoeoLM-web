@@ -312,16 +312,15 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
             Plans &amp; billing
           </h1>
           <p className="max-w-[40rem] text-[16px] leading-[1.6] text-[var(--hr-text-muted)]">
-            Sign in with the same account you use in the HomeoRemedica Android app. Your plan syncs
-            automatically across devices. Payments are processed by Dodo Payments as Merchant of
-            Record.
+            Sign in to manage your HomoeoLM plan and monthly allowance. Payments are processed by
+            Dodo Payments as Merchant of Record.
           </p>
         </header>
 
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[14.5px] text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+            className="rounded-xl border border-[#5f2b27] bg-[#331B1A] px-4 py-3 text-[14.5px] text-[#F28B82]"
           >
             {error}
           </div>
@@ -343,7 +342,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               <span className="text-[15px] font-semibold text-[var(--hr-text-muted)]">₹0</span>
             </div>
             <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
-              Try HomeoRemedica on reference questions each month.
+              Try HomoeoLM on reference questions each month.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-text-subtle)]">
               <li>15 Fast questions per month</li>
@@ -357,7 +356,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           >
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">Pro</h2>
-              <span className="text-[15px] font-semibold text-[var(--hr-accent-text)]">
+              <span className="text-[15px] font-semibold text-[var(--hr-gold)]">
                 {priceLabel}
               </span>
             </div>
@@ -397,7 +396,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                       : 'Sign in to manage billing'}
                 </h2>
                 <p className="mt-1 text-[14px] text-[var(--hr-text-muted)]">
-                  Use the same Google or email account you signed into on Android.
+                  Sign in with your Google or email account.
                 </p>
               </div>
 

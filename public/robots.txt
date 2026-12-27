@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://homeoremedica.com/sitemap.xml
+Sitemap: https://homoeolm.com/sitemap.xml

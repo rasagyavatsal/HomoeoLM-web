@@ -1,6 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 
-import { PLAY_STORE_URL } from '@/data/content'
 import type { RoutePath } from '@/lib/router'
 import { version } from '../../package.json'
 import { errorMessage } from './api.ts'
@@ -8,21 +7,15 @@ import type { Account } from './auth.ts'
 import type { BillingStatus } from './contracts.ts'
 import { Dialog } from './Dialog.tsx'
 import {
-  CheckIcon,
   CreditCardIcon,
   DocumentIcon,
   MailIcon,
-  MonitorIcon,
-  MoonIcon,
   ShieldIcon,
   SignInIcon,
   SignOutIcon,
-  SmartphoneIcon,
-  SunIcon,
   TrashIcon,
   UserIcon,
 } from './icons.tsx'
-import { type Theme, useTheme } from './theme.ts'
 
 interface AccountControlsProps {
   /** The signed-in account, null when signed out, or undefined while that is unknown. */
@@ -31,7 +24,7 @@ interface AccountControlsProps {
   billing?: BillingStatus | null
   /** Whether billing is enabled on this server. */
   billingEnabled?: boolean
-  /** Whether the layout is narrow (opens a Settings dialog with the 3-way theme picker). */
+  /** Whether the layout is narrow (opens a Settings dialog). */
   compact?: boolean
   /** Navigates to `/billing` inside the SPA. */
   onNavigate?: (to: RoutePath) => void
@@ -131,44 +124,15 @@ function PlanSummary({ billing }: { billing: BillingStatus }) {
 
   return (
     <div className="account-plan">
-      <p className="account-plan-title">{planName} plan</p>
+      <p className="account-plan-title" data-pro={billing.plan === 'pro' || undefined}>
+        {planName} plan
+      </p>
       <p className="account-plan-usage">
         {fastText} · {deepText}
       </p>
       {billing.cancelAtPeriodEnd && billing.currentPeriodEnd && (
         <p className="account-plan-meta">Ends {formatDate(billing.currentPeriodEnd)}</p>
       )}
-    </div>
-  )
-}
-
-const THEME_OPTIONS: { value: Theme; label: string; Icon: typeof MonitorIcon }[] = [
-  { value: 'system', label: 'System', Icon: MonitorIcon },
-  { value: 'light', label: 'Light', Icon: SunIcon },
-  { value: 'dark', label: 'Dark', Icon: MoonIcon },
-]
-
-function ThemePicker() {
-  const [theme, , setTheme] = useTheme()
-  return (
-    <div className="theme-picker" role="radiogroup" aria-label="Appearance">
-      {THEME_OPTIONS.map(({ value, label, Icon }) => {
-        const selected = theme === value
-        return (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            className="theme-picker-option"
-            data-selected={selected || undefined}
-            onClick={() => setTheme(value)}
-          >
-            {selected ? <CheckIcon /> : <Icon />}
-            <span>{label}</span>
-          </button>
-        )
-      })}
     </div>
   )
 }
@@ -275,11 +239,6 @@ function AccountMenu({
             )}
 
             <div className="settings-section">
-              <h3 className="eyebrow">Appearance</h3>
-              <ThemePicker />
-            </div>
-
-            <div className="settings-section">
               <h3 className="eyebrow">About</h3>
               <div className="settings-list" role="menu" aria-label="About">
                 {showBillingLink && (
@@ -295,9 +254,6 @@ function AccountMenu({
                     <CreditCardIcon /> Plans &amp; billing
                   </a>
                 )}
-                <a href={PLAY_STORE_URL} target="_blank" rel="noopener" role="menuitem" className="menu-item">
-                  <SmartphoneIcon /> Get the Android app
-                </a>
                 <a href="/terms" target="_blank" rel="noopener" role="menuitem" className="menu-item">
                   <DocumentIcon /> Terms of Use
                 </a>
@@ -334,9 +290,6 @@ function AccountMenu({
               <CreditCardIcon /> Plans &amp; billing
             </a>
           )}
-          <a href={PLAY_STORE_URL} target="_blank" rel="noopener" role="menuitem" className="menu-item">
-            <SmartphoneIcon /> Get the Android app
-          </a>
           <a href="/terms" target="_blank" rel="noopener" role="menuitem" className="menu-item">
             <DocumentIcon /> Terms of Use
           </a>

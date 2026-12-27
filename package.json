@@ -1,8 +1,8 @@
 {
-  "name": "homeoremedica-web",
+  "name": "homoeolm-web",
   "private": true,
   "version": "12.1.0",
-  "description": "HomeoRemedica web app",
+  "description": "HomoeoLM web app",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -18,7 +18,7 @@
     "e2e": "playwright test",
     "e2e:smoke": "playwright test --config playwright.smoke.config.ts",
     "check": "npm run typecheck && npm run test && npm run build && npm run test:regression",
-    "contracts": "cp ../HomeoRemedica-server/src/contracts.ts src/web/contracts.ts",
+    "contracts": "sh -c 'if [ -f ../HomoeoLM-server/src/contracts.ts ]; then cp ../HomoeoLM-server/src/contracts.ts src/web/contracts.ts; else cp ../HomeoRemedica-server/src/contracts.ts src/web/contracts.ts; fi'",
     "deploy": "npx --yes firebase-tools@15.32.1 deploy --only hosting --project ${GCP_PROJECT:-homeoremedica} --non-interactive",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },

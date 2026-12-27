@@ -33,11 +33,10 @@ test('opens a chat from the drawer and starts a new one from the top bar', async
   await expect(page.getByRole('heading', { name: 'hoarse from talking' })).toBeVisible()
 })
 
-test('opens Settings with appearance picker on mobile', async ({ page }) => {
+test('opens Settings on mobile', async ({ page }) => {
   await page.getByRole('button', { name: 'Open chats' }).click()
   await accountButton(page, user.email).click()
   const dialog = page.getByRole('dialog', { name: 'Settings' })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('radio', { name: 'Dark' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(dialog.getByRole('menuitem', { name: 'Privacy Policy' })).toBeVisible()
 })

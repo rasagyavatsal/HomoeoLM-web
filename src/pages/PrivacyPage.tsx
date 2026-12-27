@@ -9,13 +9,13 @@ export function PrivacyPage() {
           <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Privacy Policy
           </h1>
-          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 24 December 2026</p>
+          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 27 December 2026</p>
         </header>
 
         <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hr-text)] [&_h2:first-child]:mt-0 [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
           <h2>Who we are</h2>
           <p>
-            HomeoRemedica is operated by Rasagya Vatsal, Mandi, Himachal Pradesh, India. Write to{' '}
+            HomoeoLM is operated by Rasagya Vatsal, Mandi, Himachal Pradesh, India. Write to{' '}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> about this policy or your data.
             The same address reaches our grievance officer.
           </p>
@@ -46,9 +46,9 @@ export function PrivacyPage() {
             </li>
           </ul>
           <p>
-            The app also stores on your device your theme, that you have seen the reference notice,
-            the open chat and your sign-in session. We use no advertising, analytics or tracking
-            cookies, and we do not sell data.
+            The app also stores on your device that you have seen the reference notice, the open
+            chat and your sign-in session. We use no advertising, analytics or tracking cookies, and
+            we do not sell data.
           </p>
 
           <h2>How we use it</h2>
@@ -60,7 +60,7 @@ export function PrivacyPage() {
           <h2>Who processes it</h2>
           <ul>
             <li>
-              <strong>Google Cloud and Firebase</strong> host the service and HomeoLM-1 memory
+              <strong>Google Cloud and Firebase</strong> host the service and HomoeoLM-1 memory
               model, sign you in and store accounts, chats and ratings.
             </li>
             <li>

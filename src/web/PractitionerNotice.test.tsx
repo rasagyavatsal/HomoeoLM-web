@@ -12,7 +12,7 @@ describe('historical reference notice', () => {
   it('shows on the first visit and stays away once acknowledged', async () => {
     const { unmount } = render(<PractitionerNotice />)
     const notice = screen.getByRole('dialog', { name: 'Historical reference only' })
-    expect(notice).toHaveTextContent('reference tool for classical homeopathic texts')
+    expect(notice).toHaveTextContent('reference tool for classical homoeopathic texts')
     expect(notice).toHaveTextContent('Do not enter personal details')
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')

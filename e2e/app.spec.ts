@@ -1,21 +1,12 @@
 import { openSignedIn } from './accounts.ts'
 import { ask, expect, openApp, replies, test } from './fixtures.ts'
 
-test('remembers the chosen theme', async ({ page, request }) => {
+test('renders the dark-only Moss theme and centered greeting composer on empty chat', async ({ page, request }) => {
   await openSignedIn(page, request)
   const html = page.locator('html')
-  await expect(html).not.toHaveAttribute('data-theme')
-
-  await page.getByRole('button', { name: 'System theme' }).click()
-  await expect(html).toHaveAttribute('data-theme', 'light')
-  await page.getByRole('button', { name: 'Light theme' }).click()
-  await expect(html).toHaveAttribute('data-theme', 'dark')
-
-  await page.reload()
-  await expect(html).toHaveAttribute('data-theme', 'dark')
-  await page.getByRole('button', { name: 'Dark theme' }).click()
-  await expect(html).not.toHaveAttribute('data-theme')
-  await expect(page.getByRole('button', { name: 'System theme' })).toBeVisible()
+  await expect(html).toHaveClass(/\bdark\b/)
+  await expect(page.locator('.empty-hero')).toBeVisible()
+  await expect(page.locator('.empty-composer .composer')).toBeVisible()
 })
 
 test('works without accounts when the server has none', async ({ page }) => {
@@ -26,7 +17,7 @@ test('works without accounts when the server has none', async ({ page }) => {
     route.fulfill({
       json: {
         answer: "Kent's Repertory lists Lachesis for jealousy.",
-        corpusVersion: 'HomeoLM-1',
+        corpusVersion: 'HomoeoLM-1',
         model: 'scripted',
         sources: [],
         history: [

@@ -19,6 +19,7 @@ import {
   openChat,
   pendingAnswer,
 } from './library.ts'
+import { MossPixels } from './MossPixels.tsx'
 import { PractitionerNotice } from './PractitionerNotice.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { Thread } from './Thread.tsx'
@@ -28,7 +29,7 @@ import { Welcome } from './Welcome.tsx'
 import './tokens.css'
 import './styles.css'
 
-const MODEL_NAME = 'HomeoLM-1'
+const MODEL_NAME = 'HomoeoLM-1'
 
 type SessionKind = 'guest' | 'anonymous' | 'unverified' | 'verified'
 
@@ -164,7 +165,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     }
   }, [])
 
-  // Keep session libraries synchronized with Android's AccountViewModel state machine.
+  // Keep guest, unverified, and verified chat libraries synchronized cleanly.
   useEffect(() => {
     if (account === undefined) return
     if (!auth) {
@@ -367,7 +368,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       {configError && (
         <Dialog
           title="Could not connect"
-          description="HomeoRemedica could not load account settings. Check your connection and try again."
+          description="HomoeoLM could not load account settings. Check your connection and try again."
         >
           <button
             type="button"
@@ -470,11 +471,12 @@ function Workspace({
     onAnswerSettled,
   })
   const { conversation } = chat
-  // Ratings are saved through the API for anonymous and verified accounts alike, matching Android.
+  // Ratings are saved through the API for anonymous and verified accounts alike.
   const ratingClient = isRatingClient(library) ? library : null
   const feedback = useFeedback(conversation, ratingClient, setNotice)
   const scroller = useFollow(conversation.messages)
-  const composerArea = useComposerHeight()
+  const isEmpty = conversation.messages.length === 0
+  const composerArea = useComposerHeight(isEmpty)
   // The open chat, for callbacks that finish after it may have changed.
   const current = useRef(conversation)
   const chatsRef = useRef(chats)
@@ -634,7 +636,7 @@ function Workspace({
       </div>
       {sidebarShown && <div className="scrim scrim-sidebar" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
-      <main className="main" inert={sidebarShown}>
+      <main className="main" data-empty={isEmpty || undefined} inert={sidebarShown}>
         <header className="topbar">
           <button
             type="button"
@@ -650,7 +652,7 @@ function Workspace({
               {MODEL_NAME}
             </span>
           </div>
-          {drawer && conversation.messages.length > 0 && (
+          {drawer && !isEmpty && (
             <button
               type="button"
               className="icon-button topbar-new"
@@ -663,41 +665,62 @@ function Workspace({
           )}
         </header>
 
-        <div className="scroller" ref={scroller}>
-          <div className="reading">
-            {conversation.messages.length ? (
-              <Thread
-                key={conversation.id}
-                messages={conversation.messages}
-                onRetry={chat.retry}
-                ratings={feedback.ratings}
-                onRate={ratingClient ? feedback.rate : undefined}
-                onNote={ratingClient ? feedback.note : undefined}
-                onSignIn={onSignIn}
-                onOpenBilling={onOpenBilling}
-              />
-            ) : (
+        {isEmpty ? (
+          <div className="scroller scroller-empty" ref={scroller}>
+            <MossPixels />
+            <div className="reading empty-hero">
               <Welcome key={conversation.id} name={userName} />
-            )}
+              <div ref={composerArea} className="empty-composer">
+                <Composer
+                  ref={composer}
+                  draft={draft}
+                  onDraftChange={setDraft}
+                  mode={chat.mode}
+                  onModeChange={chat.setMode}
+                  compact={drawer}
+                  busy={chat.busy}
+                  onAsk={chat.ask}
+                  onStop={chat.stop}
+                  onFocus={onComposerFocus}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="scroller" ref={scroller}>
+              <div className="reading">
+                <Thread
+                  key={conversation.id}
+                  messages={conversation.messages}
+                  onRetry={chat.retry}
+                  ratings={feedback.ratings}
+                  onRate={ratingClient ? feedback.rate : undefined}
+                  onNote={ratingClient ? feedback.note : undefined}
+                  onSignIn={onSignIn}
+                  onOpenBilling={onOpenBilling}
+                />
+              </div>
+            </div>
 
-        <footer ref={composerArea} className="composer-area">
-          <div className="reading">
-            <Composer
-              ref={composer}
-              draft={draft}
-              onDraftChange={setDraft}
-              mode={chat.mode}
-              onModeChange={chat.setMode}
-              compact={drawer}
-              busy={chat.busy}
-              onAsk={chat.ask}
-              onStop={chat.stop}
-              onFocus={onComposerFocus}
-            />
-          </div>
-        </footer>
+            <footer ref={composerArea} className="composer-area">
+              <div className="reading">
+                <Composer
+                  ref={composer}
+                  draft={draft}
+                  onDraftChange={setDraft}
+                  mode={chat.mode}
+                  onModeChange={chat.setMode}
+                  compact={drawer}
+                  busy={chat.busy}
+                  onAsk={chat.ask}
+                  onStop={chat.stop}
+                  onFocus={onComposerFocus}
+                />
+              </div>
+            </footer>
+          </>
+        )}
       </main>
     </div>
   )
@@ -748,10 +771,14 @@ function useFollow(messages: readonly Message[]) {
   return ref
 }
 
-/** Keep `--composer-height` in step with the composer, so toasts sit just above it. */
-function useComposerHeight() {
-  const ref = useRef<HTMLElement>(null)
+/** Keep `--composer-height` in step with the docked composer, so toasts sit clear of it. */
+function useComposerHeight(isEmpty: boolean) {
+  const ref = useRef<HTMLDivElement & HTMLElement>(null)
   useLayoutEffect(() => {
+    if (isEmpty) {
+      document.documentElement.style.setProperty('--composer-height', '0px')
+      return
+    }
     const element = ref.current
     if (!element) return
     const update = () => document.documentElement.style.setProperty('--composer-height', `${element.offsetHeight}px`)
@@ -759,6 +786,6 @@ function useComposerHeight() {
     const observer = new ResizeObserver(update)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [])
+  }, [isEmpty])
   return ref
 }

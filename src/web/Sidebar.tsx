@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react'
 
+import { BrandLogo } from '@/components/BrandMark'
 import type { ChatSummary } from './contracts.ts'
 import { CloseIcon, NewChatIcon, SearchIcon, TrashIcon } from './icons.tsx'
-import { ThemeToggle } from './ThemeToggle.tsx'
 
 interface SidebarProps {
   /** Saved chats, newest first; null while they load. */
@@ -17,7 +17,7 @@ interface SidebarProps {
   footer?: ReactNode
 }
 
-// Wide screens show search from the 6th chat; phones/drawers show it from the first (matches Android).
+// Wide screens show search from the 6th chat; phones/drawers show it from the first.
 const SEARCH_FROM = 6
 
 export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDelete, onClose, footer }: SidebarProps) {
@@ -29,14 +29,11 @@ export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDele
   return (
     <nav className="sidebar" aria-label="Chats">
       <div className="sidebar-header">
-        {/* The name starts a new chat, as a logo does in most chat apps. */}
-        <button type="button" className="brand brand-button" onClick={onNew}>
-          <span className="brand-name">
-            <span className="brand-name-accent">Homeo</span>Remedica
-          </span>
+        {/* The logo starts a new chat, as a brand mark does in most chat apps. */}
+        <button type="button" className="brand brand-button" onClick={onNew} aria-label="HomoeoLM">
+          <BrandLogo className="brand-logo" />
         </button>
         <div className="sidebar-tools">
-          {!drawer && <ThemeToggle />}
           <button type="button" className="icon-button sidebar-close" onClick={onClose} aria-label="Close chats">
             <CloseIcon />
           </button>
@@ -118,21 +115,27 @@ export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDele
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** Split chats, newest first, into Today, Yesterday, Previous 7 days and Older. */
-export function groupByAge(chats: readonly ChatSummary[], now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const bounds: [string, number][] = [
-    ['Today', today],
-    ['Yesterday', today - DAY],
-    ['Previous 7 days', today - 7 * DAY],
-    ['Older', -Infinity],
-  ]
-  const groups: { label: string; chats: ChatSummary[] }[] = []
+/** Group saved chats by age: Today, Yesterday, Previous 7 days, Older. */
+export function groupByAge(chats: readonly ChatSummary[], now: Date | number = new Date()): { label: string; chats: ChatSummary[] }[] {
+  const startOfToday = new Date(now)
+  startOfToday.setHours(0, 0, 0, 0)
+  const today = startOfToday.getTime()
+  const yesterday = today - DAY
+  const week = today - 6 * DAY
+
+  const groups: Record<string, ChatSummary[]> = { Today: [], Yesterday: [], 'Previous 7 days': [], Older: [] }
   for (const chat of chats) {
-    const label = bounds.find(([, start]) => chat.updatedAt >= start)?.[0] ?? 'Older'
-    const last = groups.at(-1)
-    if (last?.label === label) last.chats.push(chat)
-    else groups.push({ label, chats: [chat] })
+    const bucket =
+      chat.updatedAt >= today
+        ? 'Today'
+        : chat.updatedAt >= yesterday
+          ? 'Yesterday'
+          : chat.updatedAt >= week
+            ? 'Previous 7 days'
+            : 'Older'
+    groups[bucket]!.push(chat)
   }
-  return groups
+  return Object.entries(groups)
+    .filter(([, items]) => items.length > 0)
+    .map(([label, items]) => ({ label, chats: items }))
 }

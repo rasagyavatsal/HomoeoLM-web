@@ -100,5 +100,5 @@ export async function askAndSave(page: Page, question: string): Promise<void> {
 
 /** The chats this browser keeps for a signed-out reader. */
 export async function localChats(page: Page): Promise<unknown[]> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('HomeoRemedica.library.v1') ?? '[]'))
+  return page.evaluate(() => JSON.parse(localStorage.getItem('HomoeoLM.library.v1') ?? '[]'))
 }

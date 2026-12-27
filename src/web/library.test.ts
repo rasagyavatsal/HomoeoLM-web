@@ -62,18 +62,18 @@ describe('LocalLibrary', () => {
   })
 
   it('ignores unreadable storage', async () => {
-    localStorage.setItem('HomeoRemedica.library.v1', '{nope')
+    localStorage.setItem('HomoeoLM.library.v1', '{nope')
     expect(await new LocalLibrary().list()).toEqual([])
 
-    localStorage.setItem('HomeoRemedica.library.v1', JSON.stringify([{ id: 1 }, { ...conversation('ok', 1) }]))
+    localStorage.setItem('HomoeoLM.library.v1', JSON.stringify([{ id: 1 }, { ...conversation('ok', 1) }]))
     expect((await new LocalLibrary().list()).map((chat) => chat.id)).toEqual(['ok'])
   })
 
-  it('migrates chats stored under the legacy key', async () => {
-    localStorage.setItem('homeoremedica.library.v1', JSON.stringify([conversation('legacy', 1)]))
+  it('migrates chats stored under legacy HomeoRemedica keys', async () => {
+    localStorage.setItem('HomeoRemedica.library.v1', JSON.stringify([conversation('legacy', 1)]))
     expect((await new LocalLibrary().list()).map((chat) => chat.id)).toEqual(['legacy'])
-    expect(localStorage.getItem('HomeoRemedica.library.v1')).not.toBeNull()
-    expect(localStorage.getItem('homeoremedica.library.v1')).toBeNull()
+    expect(localStorage.getItem('HomoeoLM.library.v1')).not.toBeNull()
+    expect(localStorage.getItem('HomeoRemedica.library.v1')).toBeNull()
   })
 
   it('drops the oldest chats when storage is full', async () => {
@@ -158,7 +158,7 @@ describe('UnverifiedLibrary', () => {
 it('remembers the chat open in localStorage', () => {
   openChat.set('abc')
   expect(openChat.get()).toBe('abc')
-  expect(localStorage.getItem('HomeoRemedica.openChat')).toBe('abc')
+  expect(localStorage.getItem('HomoeoLM.openChat')).toBe('abc')
   openChat.set(null)
   expect(openChat.get()).toBeNull()
 })
@@ -192,7 +192,7 @@ it('remembers the selected answer mode', () => {
   expect(answerMode.get()).toBe('deep')
   answerMode.set('fast')
   expect(answerMode.get()).toBe('fast')
-  expect(localStorage.getItem('HomeoRemedica.mode')).toBeNull()
+  expect(localStorage.getItem('HomoeoLM.mode')).toBeNull()
 })
 
 it('groups chats by age', () => {

@@ -66,7 +66,7 @@ test('moves legacy local chats into the account at sign-in', async ({ page, requ
   const user = await createUser(request)
   await page.evaluate(() => {
     localStorage.setItem(
-      'HomeoRemedica.library.v1',
+      'HomoeoLM.library.v1',
       JSON.stringify([
         {
           id: 'legacy-local',

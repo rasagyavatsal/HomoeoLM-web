@@ -437,9 +437,9 @@ it('signs out back to the mandatory sign-in screen', async () => {
 })
 
 it('does not leak an unsaved guest pending answer into a newly signed-in account', async () => {
-  localStorage.setItem('HomeoRemedica.openChat', 'guest-pending')
+  localStorage.setItem('HomoeoLM.openChat', 'guest-pending')
   localStorage.setItem(
-    'HomeoRemedica.pending.v1',
+    'HomoeoLM.pending.v1',
     JSON.stringify({
       id: 'guest-pending',
       title: 'Unsaved guest question',
@@ -461,8 +461,8 @@ it('does not leak an unsaved guest pending answer into a newly signed-in account
 
   expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
   expect(requests).not.toContain('GET /api/chats/guest-pending')
-  expect(localStorage.getItem('HomeoRemedica.openChat')).toBeNull()
-  expect(localStorage.getItem('HomeoRemedica.pending.v1')).toBeNull()
+  expect(localStorage.getItem('HomoeoLM.openChat')).toBeNull()
+  expect(localStorage.getItem('HomoeoLM.pending.v1')).toBeNull()
 })
 
 it('deletes the account after confirmation with subscription warning', async () => {
@@ -482,16 +482,13 @@ it('deletes the account after confirmation with subscription warning', async () 
   expect(requests).toContain('DELETE /api/account')
 })
 
-it('links Android app, legal pages, and shows version in the account menu', async () => {
+it('links legal pages and shows version in the account menu without Android link', async () => {
   fake.account = ALICE
   serve()
   render(<App />)
 
   await userEvent.click(await screen.findByRole('button', { name: 'alice@example.com' }))
-  expect(screen.getByRole('menuitem', { name: 'Get the Android app' })).toHaveAttribute(
-    'href',
-    expect.stringContaining('play.google.com'),
-  )
+  expect(screen.queryByRole('menuitem', { name: 'Get the Android app' })).not.toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
   expect(screen.getByRole('menuitem', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
   expect(within(screen.getByRole('menu')).getByText(`v${version}`)).toBeInTheDocument()

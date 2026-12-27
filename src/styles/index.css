@@ -1,85 +1,39 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
-
 @theme {
   --font-brand: var(--font-sans);
   --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: var(--font-sans);
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --color-paper-0: #ffffff;
-  --color-paper-50: #fbfaf6;
-  --color-paper-100: #f7f5f0;
-  --color-paper-150: #f0ede5;
-  --color-paper-200: #e7e3d8;
-  --color-paper-300: #d6d1c3;
-  --color-paper-400: #aaa496;
-  --color-paper-500: #8a8577;
-  --color-paper-600: #66625a;
-  --color-paper-700: #46433d;
-  --color-paper-800: #2c2a26;
-  --color-paper-850: #22211e;
-  --color-paper-900: #1a1a17;
-  --color-paper-950: #141412;
-
-  --color-herb-50: #eef4ef;
-  --color-herb-100: #dde9df;
-  --color-herb-200: #bcd4c1;
-  --color-herb-300: #92b99c;
-  --color-herb-500: #4d7f5c;
-  --color-herb-600: #3d6b4f;
-  --color-herb-700: #30553f;
-  --color-herb-800: #243f2f;
-  --color-herb-900: #1a2d22;
+  --color-moss-bg: #0F1511;
+  --color-moss-surface: #1A231C;
+  --color-moss-raised: #202B23;
+  --color-moss-border: #27352A;
+  --color-moss-primary: #A3E35F;
+  --color-moss-accent: #F2D366;
+  --color-moss-text: #EEF4EA;
 }
 
 :root {
-  color-scheme: light;
-  --hr-canvas: #f7f5f0;
-  --hr-surface: #fbfaf6;
-  --hr-surface-raised: #ffffff;
-  --hr-surface-sunken: #f0ede5;
-  --hr-text: #1a1a17;
-  --hr-text-muted: #66625a;
-  --hr-text-subtle: #706b60;
-  --hr-border: #e7e3d8;
-  --hr-border-strong: #d6d1c3;
-  --hr-accent: #3d6b4f;
-  --hr-accent-hover: #30553f;
-  --hr-accent-text: #30553f;
-  --hr-accent-soft: #eef4ef;
-  --hr-accent-border: #bcd4c1;
-  --hr-text-on-accent: #ffffff;
-  --hr-phone-bezel: #1c1b19;
-  --hr-phone-rim: #363430;
-  --hr-phone-bg: #ffffff;
-  --hr-phone-surface: #fbfaf6;
-  --hr-phone-bubble: #f0ede5;
-}
-
-:root.dark,
-:root[data-theme='dark'] {
   color-scheme: dark;
-  --hr-canvas: #141412;
-  --hr-surface: #1a1a17;
-  --hr-surface-raised: #22211e;
-  --hr-surface-sunken: #2c2a26;
-  --hr-text: #f7f5f0;
-  --hr-text-muted: #aaa496;
-  --hr-text-subtle: #8a8577;
-  --hr-border: #2c2a26;
-  --hr-border-strong: #46433d;
-  --hr-accent: #92b99c;
-  --hr-accent-hover: #bcd4c1;
-  --hr-accent-text: #92b99c;
-  --hr-accent-soft: #1a2d22;
-  --hr-accent-border: #243f2f;
-  --hr-text-on-accent: #141412;
-  --hr-phone-bezel: #0b0b0a;
-  --hr-phone-rim: #2c2a26;
-  --hr-phone-bg: #181816;
-  --hr-phone-surface: #1f1e1b;
-  --hr-phone-bubble: #2c2a26;
+  --hr-canvas: #0F1511;
+  --hr-surface: #1A231C;
+  --hr-surface-raised: #202B23;
+  --hr-surface-sunken: #131A15;
+  --hr-text: #EEF4EA;
+  --hr-text-muted: #A7B5A5;
+  --hr-text-subtle: #859484;
+  --hr-border: #27352A;
+  --hr-border-strong: #374B3B;
+  --hr-accent: #A3E35F;
+  --hr-accent-hover: #B5EC7A;
+  --hr-accent-text: #A3E35F;
+  --hr-accent-soft: #1D2C1D;
+  --hr-accent-border: #35532E;
+  --hr-text-on-accent: #0F1511;
+  --hr-gold: #F2D366;
+  --hr-gold-soft: #2C2816;
+  --hr-gold-border: #574B20;
 }
 
 html {
@@ -112,20 +66,18 @@ body {
 }
 
 @media print {
-  :root,
-  :root.dark,
-  :root[data-theme='dark'] {
+  :root {
     color-scheme: light;
     --hr-canvas: #ffffff;
     --hr-surface: #ffffff;
     --hr-surface-raised: #ffffff;
-    --hr-surface-sunken: #f5f5f5;
-    --hr-text: #1a1a17;
-    --hr-text-muted: #46433d;
-    --hr-text-subtle: #66625a;
-    --hr-border: #d6d1c3;
-    --hr-border-strong: #aaa496;
-    --hr-accent: #3d6b4f;
-    --hr-accent-text: #30553f;
+    --hr-surface-sunken: #f5f7f4;
+    --hr-text: #0F1511;
+    --hr-text-muted: #3A463C;
+    --hr-text-subtle: #556257;
+    --hr-border: #cfd8cf;
+    --hr-border-strong: #9aa89c;
+    --hr-accent: #2c5e1a;
+    --hr-accent-text: #2c5e1a;
   }
 }

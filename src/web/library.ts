@@ -30,14 +30,14 @@ export interface RatingClient {
 }
 
 export const MAX_LOCAL_CHATS = 50
-const LIBRARY_KEY = 'HomeoRemedica.library.v1'
-const LEGACY_LIBRARY_KEY = 'homeoremedica.library.v1'
-const OPEN_CHAT_KEY = 'HomeoRemedica.openChat'
-const LEGACY_OPEN_CHAT_KEY = 'homeoremedica.openChat'
-const PENDING_KEY = 'HomeoRemedica.pending.v1'
-const LEGACY_PENDING_KEY = 'homeoremedica.pending.v1'
-const MODE_KEY = 'HomeoRemedica.mode'
-const LEGACY_MODE_KEY = 'homeoremedica.mode'
+const LIBRARY_KEY = 'HomoeoLM.library.v1'
+const LEGACY_LIBRARY_KEY = ['HomeoRemedica.library.v1', 'homeoremedica.library.v1'] as const
+const OPEN_CHAT_KEY = 'HomoeoLM.openChat'
+const LEGACY_OPEN_CHAT_KEY = ['HomeoRemedica.openChat', 'homeoremedica.openChat'] as const
+const PENDING_KEY = 'HomoeoLM.pending.v1'
+const LEGACY_PENDING_KEY = ['HomeoRemedica.pending.v1', 'homeoremedica.pending.v1'] as const
+const MODE_KEY = 'HomoeoLM.mode'
+const LEGACY_MODE_KEY = ['HomeoRemedica.mode', 'homeoremedica.mode'] as const
 
 interface StoredChat extends ChatSummary {
   messages: SavedMessage[]
@@ -112,7 +112,7 @@ export class LocalLibrary implements ChatLibrary {
     for (let kept = chats; ; kept = kept.slice(0, -1)) {
       try {
         this.#storage.setItem(LIBRARY_KEY, JSON.stringify(kept))
-        this.#storage.removeItem(LEGACY_LIBRARY_KEY)
+        for (const legacyKey of LEGACY_LIBRARY_KEY) this.#storage.removeItem(legacyKey)
         // Nothing fit but an empty list: the new chat alone is too large.
         if (chats.length && !kept.length) break
         return
@@ -401,7 +401,7 @@ export const pendingAnswer = {
   },
 }
 
-/** The selected HomeoLM-1 answer mode (`fast` or `deep`). */
+/** The selected HomoeoLM-1 answer mode (`fast` or `deep`). */
 export const answerMode = {
   get(): ChatMode {
     return readMigratedStorage(safeStorage('localStorage'), MODE_KEY, LEGACY_MODE_KEY) === 'deep' ? 'deep' : 'fast'

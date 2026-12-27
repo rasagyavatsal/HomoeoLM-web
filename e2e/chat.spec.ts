@@ -6,7 +6,7 @@ test.beforeEach(async ({ page, request }) => {
   await openSignedIn(page, request)
 })
 
-test('streams a HomeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {
+test('streams a HomoeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {
   await ask(page, 'irritable and chilly')
 
   const reply = replies(page).last()
