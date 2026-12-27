@@ -69,13 +69,6 @@ describe('LocalLibrary', () => {
     expect((await new LocalLibrary().list()).map((chat) => chat.id)).toEqual(['ok'])
   })
 
-  it('migrates chats stored under legacy HomeoRemedica keys', async () => {
-    localStorage.setItem('HomeoRemedica.library.v1', JSON.stringify([conversation('legacy', 1)]))
-    expect((await new LocalLibrary().list()).map((chat) => chat.id)).toEqual(['legacy'])
-    expect(localStorage.getItem('HomoeoLM.library.v1')).not.toBeNull()
-    expect(localStorage.getItem('HomeoRemedica.library.v1')).toBeNull()
-  })
-
   it('drops the oldest chats when storage is full', async () => {
     const library = new LocalLibrary()
     await library.save(conversation('old', 1))

@@ -2,7 +2,7 @@
 
 import type { AuthConfig } from './contracts.ts'
 import { ShownError } from './api.ts'
-import { readMigratedStorage, writeStorage } from '../lib/storage.ts'
+import { readStorage, writeStorage } from '../lib/storage.ts'
 
 export interface Account {
   uid: string
@@ -39,13 +39,12 @@ export interface AuthClient {
 
 const connectedEmulators = new WeakSet<object>()
 const PENDING_MERGE_KEY = 'HomoeoLM.pendingMerge'
-const LEGACY_PENDING_MERGE_KEY = ['HomeoRemedica.pendingMerge', 'homeoremedica.pendingMerge'] as const
 let fallbackPendingMerge: string | null = null
 
 export function rememberPendingMergeToken(token: string | null): void {
   fallbackPendingMerge = token
   try {
-    writeStorage(sessionStorage, PENDING_MERGE_KEY, token, LEGACY_PENDING_MERGE_KEY)
+    writeStorage(sessionStorage, PENDING_MERGE_KEY, token)
   } catch {
     // Fallback remains in memory when sessionStorage is unavailable.
   }
@@ -53,7 +52,7 @@ export function rememberPendingMergeToken(token: string | null): void {
 
 export function getPendingMergeToken(): string | null {
   try {
-    return readMigratedStorage(sessionStorage, PENDING_MERGE_KEY, LEGACY_PENDING_MERGE_KEY) ?? fallbackPendingMerge
+    return readStorage(sessionStorage, PENDING_MERGE_KEY) ?? fallbackPendingMerge
   } catch {
     return fallbackPendingMerge
   }

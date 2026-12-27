@@ -1,47 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readMigratedStorage, writeStorage } from './storage.ts'
+import { readStorage, writeStorage } from './storage.ts'
 
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
 })
 
-describe('storage key migration', () => {
-  it('migrates a legacy value once and removes the legacy key', () => {
-    localStorage.setItem('legacy.theme', 'dark')
+describe('storage helpers', () => {
+  it('reads stored values and returns null when absent or unreadable', () => {
+    expect(readStorage(localStorage, 'HomoeoLM.theme')).toBeNull()
 
-    expect(readMigratedStorage(localStorage, 'HomoeoLM.theme', 'legacy.theme')).toBe('dark')
-    expect(localStorage.getItem('HomoeoLM.theme')).toBe('dark')
-    expect(localStorage.getItem('legacy.theme')).toBeNull()
-  })
+    localStorage.setItem('HomoeoLM.theme', 'dark')
+    expect(readStorage(localStorage, 'HomoeoLM.theme')).toBe('dark')
 
-  it('prefers the new key when both exist', () => {
-    localStorage.setItem('legacy.theme', 'dark')
-    localStorage.setItem('HomoeoLM.theme', 'light')
-
-    expect(readMigratedStorage(localStorage, 'HomoeoLM.theme', 'legacy.theme')).toBe('light')
-  })
-
-  it('keeps the legacy value intact when writing the migrated key fails', () => {
-    localStorage.setItem('legacy.library.v1', '[{"id":"a"}]')
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('Full', 'QuotaExceededError')
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
     })
-
-    expect(readMigratedStorage(localStorage, 'HomoeoLM.library.v1', 'legacy.library.v1')).toBe('[{"id":"a"}]')
-    expect(localStorage.getItem('legacy.library.v1')).toBe('[{"id":"a"}]')
+    expect(readStorage(localStorage, 'HomoeoLM.theme')).toBeNull()
   })
 
-  it('writes and clears while cleaning up any legacy key', () => {
-    sessionStorage.setItem('legacy.pendingMerge', 'old')
-    writeStorage(sessionStorage, 'HomoeoLM.pendingMerge', 'new', 'legacy.pendingMerge')
+  it('writes and clears values in storage', () => {
+    writeStorage(sessionStorage, 'HomoeoLM.pendingMerge', 'new')
     expect(sessionStorage.getItem('HomoeoLM.pendingMerge')).toBe('new')
-    expect(sessionStorage.getItem('legacy.pendingMerge')).toBeNull()
 
-    sessionStorage.setItem('legacy.pendingMerge', 'stale')
-    writeStorage(sessionStorage, 'HomoeoLM.pendingMerge', null, 'legacy.pendingMerge')
+    writeStorage(sessionStorage, 'HomoeoLM.pendingMerge', null)
     expect(sessionStorage.getItem('HomoeoLM.pendingMerge')).toBeNull()
-    expect(sessionStorage.getItem('legacy.pendingMerge')).toBeNull()
   })
 })

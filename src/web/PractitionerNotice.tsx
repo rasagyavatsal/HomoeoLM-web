@@ -1,15 +1,14 @@
 import { useState } from 'react'
 
-import { readMigratedStorage, writeStorage } from '@/lib/storage'
+import { readStorage, writeStorage } from '@/lib/storage'
 import { Dialog } from './Dialog.tsx'
 import { LegalLinks } from './Legal.tsx'
 
 export const NOTICE_KEY = 'HomoeoLM.practitioner-notice'
-const LEGACY_NOTICE_KEYS = ['HomeoRemedica.practitioner-notice', 'homeoremedica.practitioner-notice'] as const
 
 function acknowledged(): boolean {
   try {
-    return readMigratedStorage(localStorage, NOTICE_KEY, LEGACY_NOTICE_KEYS) !== null
+    return readStorage(localStorage, NOTICE_KEY) !== null
   } catch {
     return false
   }
@@ -22,7 +21,7 @@ export function PractitionerNotice() {
 
   const acknowledge = () => {
     try {
-      writeStorage(localStorage, NOTICE_KEY, new Date().toISOString(), LEGACY_NOTICE_KEYS)
+      writeStorage(localStorage, NOTICE_KEY, new Date().toISOString())
     } catch {
       // Not remembering only costs the notice showing again on the next visit.
     }
