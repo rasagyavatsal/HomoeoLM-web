@@ -7,6 +7,17 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [13.0.0](https://github.com/rasagyavatsal/HomoeoLM-web/compare/v12.1.0...v13.0.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* rebrand web app to HomoeoLM with Moss dark theme and centered hero
+
+### Features
+
+* rebrand web app to HomoeoLM with Moss dark theme and centered hero ([43f7ad8](https://github.com/rasagyavatsal/HomoeoLM-web/commit/43f7ad8300a288b8b7f54bd5c1a8bbc8ae758fa4))
+
 ## [12.1.0](https://github.com/rasagyavatsal/HomeoRemedica-web/compare/v12.0.0...v12.1.0) (2026-12-24)
 
 
