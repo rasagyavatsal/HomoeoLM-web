@@ -1,10 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.tsx'
 import { salutationAt } from './greetings.ts'
-import { pendingAnswer } from './library.ts'
+import { LocalLibrary, openChat, pendingAnswer } from './library.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
 import { answerStream, json, pending } from './test/fakes.ts'
 
@@ -145,6 +145,39 @@ describe('compacting', () => {
 })
 
 describe('saved chats', () => {
+  it.each(['another chat', 'New chat', 'a question', 'New chat during reload'])(
+    'ignores a slow open after choosing %s',
+    async (choice) => {
+      const local = new LocalLibrary()
+      for (const title of ['Slow', 'Other']) {
+        await local.save({ id: title, title, updatedAt: 1, messages: [{ id: 0, role: 'user', content: title }], history: [] })
+      }
+      const slow = await local.open('Slow')
+      let finish!: () => void
+      const delayed = new Promise<typeof slow>((resolve) => { finish = () => resolve(slow) })
+      const open = vi.spyOn(LocalLibrary.prototype, 'open').mockReturnValueOnce(delayed)
+      const reloading = choice === 'New chat during reload'
+      if (reloading) openChat.set('Slow')
+      serve({ chat: [() => answerStream('Fresh answer.')] })
+      render(<App />)
+      const first = await screen.findByRole('button', { name: 'Slow' })
+      if (!reloading) await userEvent.click(first)
+      expect(open).toHaveBeenCalledWith('Slow')
+
+      if (choice === 'a question') {
+        await ask('Fresh?')
+        await screen.findByText('Fresh answer.')
+      } else {
+        const name = choice === 'another chat' ? 'Other' : 'New chat'
+        await userEvent.click(screen.getByRole('button', { name }))
+      }
+      await act(async () => finish())
+      expect(screen.queryByRole('heading', { name: 'Slow' })).not.toBeInTheDocument()
+      if (choice === 'another chat') expect(screen.getByRole('heading', { name: 'Other' })).toBeInTheDocument()
+      if (choice === 'a question') expect(screen.getByText('Fresh answer.')).toBeInTheDocument()
+    },
+  )
+
   it('lists an answered chat, preserves draft across switches, reopens after reload', async () => {
     serve({ chat: [() => answerStream('Keynotes.')] })
     const { unmount } = render(<App />)

@@ -546,7 +546,12 @@ function Workspace({
   account,
 }: WorkspaceProps) {
   const [chats, setChats] = useState<ChatSummary[] | null>(null)
-  const [reopen] = useState(() => openChat.get())
+  const [reopen] = useState(() => {
+    const id = openChat.get()
+    return id ? { id } : null
+  })
+  // Only the most recent selection may replace the conversation, even on reload.
+  const opening = useRef(reopen)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const composer = useRef<ComposerHandle>(null)
   const deleting = useRef(new Set<string>())
@@ -612,15 +617,15 @@ function Workspace({
           setNotice(`Your chats could not be loaded. ${errorMessage(error)}`)
         },
       )
-    if (reopen) {
+    if (reopen && opening.current === reopen) {
       const pending = pendingAnswer.get()
       library
-        .open(reopen)
+        .open(reopen.id)
         .then(
           (saved) => {
-            if (!active || current.current.messages.length) return
+            if (!active || opening.current !== reopen || current.current.messages.length) return
             const interrupted =
-              pending && pending.id === reopen && (!saved || pending.messages.length > saved.messages.length)
+              pending && pending.id === reopen.id && (!saved || pending.messages.length > saved.messages.length)
                 ? pending
                 : null
             if (pending && saved && !interrupted && pending.id === saved.id) pendingAnswer.clear(saved.id)
@@ -628,8 +633,8 @@ function Workspace({
             if (toShow) chat.open(toShow)
           },
           () => {
-            if (!active || current.current.messages.length) return
-            if (pending && pending.id === reopen) chat.open(pending)
+            if (!active || opening.current !== reopen || current.current.messages.length) return
+            if (pending && pending.id === reopen.id) chat.open(pending)
           },
         )
     }
@@ -646,6 +651,8 @@ function Workspace({
     const deleted = deletedRef.current
     deletedRef.current = null
     if (!deleted || deleted.library !== library) return
+    const selection = deleted.open && !current.current.messages.length ? { id: deleted.chat.id } : null
+    if (selection) opening.current = selection
     void deleted.library.save(deleted.chat).then(
       () => {
         const summary: ChatSummary = {
@@ -656,7 +663,7 @@ function Workspace({
         setChats((list) =>
           list ? [...list.filter((item) => item.id !== summary.id), summary].sort((a, b) => b.updatedAt - a.updatedAt) : list,
         )
-        if (deleted.open && !current.current.messages.length) chat.open(deleted.chat)
+        if (selection && opening.current === selection && !current.current.messages.length) chat.open(deleted.chat)
       },
       (error: unknown) => setNotice(`That chat could not be restored. ${errorMessage(error)}`),
     )
@@ -669,7 +676,13 @@ function Workspace({
 
   const focusComposer = () => composer.current?.focus()
 
+  const ask = (question: string) => {
+    opening.current = null
+    chat.ask(question)
+  }
+
   const startNew = () => {
+    opening.current = null
     openChat.set(null)
     pendingAnswer.clear(current.current.id)
     chat.open(newConversation())
@@ -679,10 +692,12 @@ function Workspace({
 
   const openSaved = async (id: string) => {
     setSidebarOpen(false)
+    const selection = { id }
+    opening.current = selection
     if (!library || id === conversation.id || deleting.current.has(id)) return
     try {
       const saved = await library.open(id)
-      if (deleting.current.has(id)) return
+      if (opening.current !== selection) return
       if (!saved) {
         setChats((list) => list?.filter((item) => item.id !== id) ?? null)
         setNotice('That chat no longer exists.')
@@ -690,6 +705,7 @@ function Workspace({
       }
       chat.open(saved)
     } catch (error) {
+      if (opening.current !== selection) return
       setNotice(`That chat could not be opened. ${errorMessage(error)}`)
     }
   }
@@ -697,6 +713,7 @@ function Workspace({
   const remove = async (id: string) => {
     if (!library || deleting.current.has(id)) return
     deleting.current.add(id)
+    if (opening.current?.id === id) opening.current = null
     // Switching away stops a stream and saves its partial answer. Do that before
     // reading the Undo snapshot, so the save cannot recreate a deleted chat.
     const wasOpen = id === current.current.id
@@ -790,7 +807,7 @@ function Workspace({
                   onModeChange={chat.setMode}
                   compact={drawer}
                   busy={chat.busy}
-                  onAsk={chat.ask}
+                  onAsk={ask}
                   onStop={chat.stop}
                   onFocus={onComposerFocus}
                 />
@@ -804,7 +821,10 @@ function Workspace({
                 <Thread
                   key={conversation.id}
                   messages={conversation.messages}
-                  onRetry={chat.retry}
+                  onRetry={() => {
+                    opening.current = null
+                    chat.retry()
+                  }}
                   ratings={feedback.ratings}
                   onRate={ratingClient ? feedback.rate : undefined}
                   onNote={ratingClient ? feedback.note : undefined}
@@ -824,7 +844,7 @@ function Workspace({
                   onModeChange={chat.setMode}
                   compact={drawer}
                   busy={chat.busy}
-                  onAsk={chat.ask}
+                  onAsk={ask}
                   onStop={chat.stop}
                   onFocus={onComposerFocus}
                 />
