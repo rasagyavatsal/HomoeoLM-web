@@ -8,7 +8,7 @@ import App from './App.tsx'
 import type { Account, AuthClient } from './auth.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
 import { salutationAt } from './greetings.ts'
-import { LocalLibrary } from './library.ts'
+import { AccountLibrary, LocalLibrary } from './library.ts'
 import { answerStream, json } from './test/fakes.ts'
 
 const ALICE: Account = { uid: 'alice', email: 'alice@example.com', name: null, verified: true, anonymous: false }
@@ -415,6 +415,26 @@ it('fails closed when /api/config fails instead of entering guest mode', async (
   await userEvent.click(within(errorDialog).getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.getByRole('textbox', { name: 'Your question' })).toBeInTheDocument()
+})
+
+it('keeps the latest rating queued when an earlier rating fails', async () => {
+  fake.account = ALICE
+  const { feedback } = serve({ chat: [() => answerStream('Answer.')] })
+  let rejectFirst!: (error: Error) => void
+  const first = new Promise<void>((_, reject) => { rejectFirst = reject })
+  const rate = vi.spyOn(AccountLibrary.prototype, 'rate').mockReturnValueOnce(first)
+  render(<App />)
+  await screen.findByText('alice@example.com')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Question?{Enter}')
+  await userEvent.click(await screen.findByRole('button', { name: 'Helpful' }))
+  const down = screen.getByRole('button', { name: 'Not helpful' })
+  await userEvent.click(down)
+  expect(down).toHaveAttribute('aria-pressed', 'true')
+  expect(rate).toHaveBeenCalledTimes(1)
+  await act(async () => rejectFirst(new Error('Temporary error')))
+  await waitFor(() => expect([...feedback.values()][0]?.rating).toBe('down'))
+  expect(down).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByText(/feedback could not be saved/)).not.toBeInTheDocument()
 })
 
 it('undoes a rating that could not be saved', async () => {

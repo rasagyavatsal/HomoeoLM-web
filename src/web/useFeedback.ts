@@ -136,6 +136,8 @@ export function useFeedback(
           saved.current.set(id, ratings)
           return true
         } catch (error) {
+          // A later vote or comment is already queued. Let it send the latest choice.
+          if (latest.current.get(id) !== ratings) return false
           show(id, saved.current.get(id) ?? UNRATED)
           onError(`Your feedback could not be saved. ${errorMessage(error)}`)
           return false
