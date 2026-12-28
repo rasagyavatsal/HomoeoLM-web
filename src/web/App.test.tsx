@@ -145,6 +145,25 @@ describe('compacting', () => {
 })
 
 describe('saved chats', () => {
+  it('clears the filter when deleting a result hides the sidebar search', async () => {
+    const local = new LocalLibrary()
+    for (let i = 0; i < 6; i++) {
+      const title = `Topic ${i}`
+      await local.save({ id: title, title, updatedAt: i, messages: [{ id: 0, role: 'user', content: title }], history: [] })
+    }
+    serve()
+    render(<App />)
+    await userEvent.type(await screen.findByRole('searchbox'), 'Topic 2')
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete “Topic 2”' }))
+    await screen.findByText('Chat deleted')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('searchbox')).toHaveValue('')
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+  })
+
   it.each(['another chat', 'New chat', 'a question', 'New chat during reload'])(
     'ignores a slow open after choosing %s',
     async (choice) => {

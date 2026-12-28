@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
 import { BrandLogo } from '@/components/BrandMark'
 import type { ChatSummary } from './contracts.ts'
@@ -22,9 +22,12 @@ const SEARCH_FROM = 6
 
 export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDelete, onClose, footer }: SidebarProps) {
   const [query, setQuery] = useState('')
-  const trimmed = query.trim()
-  const filtered = chats?.filter((chat) => chat.title.toLowerCase().includes(trimmed.toLowerCase())) ?? []
   const showSearch = Boolean(chats && (drawer ? chats.length > 0 : chats.length >= SEARCH_FROM))
+  const trimmed = showSearch ? query.trim() : ''
+  const filtered = chats?.filter((chat) => chat.title.toLowerCase().includes(trimmed.toLowerCase())) ?? []
+  useEffect(() => {
+    if (!showSearch) setQuery('')
+  }, [showSearch])
 
   return (
     <nav className="sidebar" aria-label="Chats">
