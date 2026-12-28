@@ -6,7 +6,7 @@ import App from './App.tsx'
 import { salutationAt } from './greetings.ts'
 import { LocalLibrary, openChat, pendingAnswer } from './library.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
-import { answerStream, json, pending } from './test/fakes.ts'
+import { answerStream, eventStream, json, pending, sse } from './test/fakes.ts'
 
 type Route = (init: RequestInit | undefined) => Response | Promise<Response>
 
@@ -107,6 +107,23 @@ describe('asking', () => {
     expect(await screen.findByText('Recovered.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { name: 'Hello?' })).toHaveLength(1)
+  })
+
+  it('keeps a malformed completion retryable and releases the composer', async () => {
+    serve({
+      chat: [
+        () => new Response(eventStream([sse('text', { text: 'Part' }), sse('done', { answer: 'Part' })])),
+        () => answerStream('Complete.'),
+      ],
+    })
+    render(<App />)
+    await ask('Retry this?')
+    expect(await screen.findByRole('alert')).toHaveTextContent('stopped before it finished')
+    expect(screen.queryByRole('button', { name: 'Stop answering' })).not.toBeInTheDocument()
+    expect(pendingAnswer.get()?.messages.at(-1)?.status).toBe('error')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Complete.')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Retry this?' })).toHaveLength(1)
   })
 
   it('stops an answer in progress and saves stopped state', async () => {

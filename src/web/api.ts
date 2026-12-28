@@ -1,6 +1,8 @@
 /** Browser client for the HomoeoLM API. */
 
-import type { ChatMode, ChatTurn, Citation, WebChatResponse } from './contracts.ts'
+import { z } from 'zod'
+
+import { type ChatMode, type ChatTurn, type Citation, SavedChatSchema, SavedMessageSchema, type WebChatResponse } from './contracts.ts'
 
 export const FALLBACK_DETAIL = 'Something went wrong. Please try again.'
 export const INTERRUPTED_DETAIL = 'The answer stopped before it finished. Please try again.'
@@ -106,6 +108,31 @@ export interface StreamHandlers {
   onText?: (text: string) => void
 }
 
+// Validate a completion before the workspace clears its retry state or saves the next history.
+const sourcesSchema = SavedMessageSchema.shape.sources.unwrap()
+const responseSchema = z.object({
+  answer: z.string().refine((answer) => answer.trim().length > 0),
+  corpusVersion: z.string(),
+  model: z.string(),
+  sources: sourcesSchema,
+  history: SavedChatSchema.shape.history,
+  summary: SavedChatSchema.shape.summary,
+})
+
+function parsePayload(raw: string, status: number): unknown {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    throw new ApiError(INTERRUPTED_DETAIL, status)
+  }
+}
+
+function completion(payload: unknown, status: number): WebChatResponse {
+  const result = responseSchema.safeParse(payload)
+  if (!result.success) throw new ApiError(INTERRUPTED_DETAIL, status)
+  return result.data
+}
+
 /** Ask a question and stream the answer; resolves with the complete response. */
 export async function streamChat(
   question: ChatQuestion,
@@ -125,30 +152,33 @@ export async function streamChat(
     signal,
   })
   if (!response.ok) throw await failure(response)
-  const type = response.headers.get('Content-Type') ?? ''
+  const type = response.headers.get('Content-Type')?.toLowerCase() ?? ''
   if (type && !type.includes('text/event-stream')) {
-    return (await response.json()) as WebChatResponse
+    return completion(parsePayload(await response.text(), response.status), response.status)
   }
   if (!response.body) throw new ApiError(INTERRUPTED_DETAIL, response.status)
 
   for await (const { event, data } of readEvents(response.body)) {
-    const payload: unknown = JSON.parse(data)
+    const payload = parsePayload(data, response.status)
+    const fields = payload as Record<string, unknown> | null
     switch (event) {
       case 'progress':
-        if (typeof (payload as { stage?: unknown }).stage === 'string') {
-          onProgress?.((payload as { stage: string }).stage)
-        }
+        if (typeof fields?.stage === 'string') onProgress?.(fields.stage)
         break
-      case 'sources':
-        onSources?.(payload as Citation[])
+      case 'sources': {
+        const sources = sourcesSchema.safeParse(payload)
+        if (!sources.success) throw new ApiError(INTERRUPTED_DETAIL, response.status)
+        onSources?.(sources.data)
         break
+      }
       case 'text':
-        onText?.((payload as { text: string }).text)
+        if (typeof fields?.text !== 'string') throw new ApiError(INTERRUPTED_DETAIL, response.status)
+        onText?.(fields.text)
         break
       case 'done':
-        return payload as WebChatResponse
+        return completion(payload, response.status)
       case 'error':
-        throw new ApiError((payload as { detail?: string }).detail || FALLBACK_DETAIL, response.status)
+        throw new ApiError(typeof fields?.detail === 'string' && fields.detail ? fields.detail : FALLBACK_DETAIL, response.status)
     }
   }
   throw new ApiError(INTERRUPTED_DETAIL, response.status)

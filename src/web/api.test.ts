@@ -94,6 +94,33 @@ describe('streamChat', () => {
 
     await expect(streamChat({ message: 'Q?', history: [] })).rejects.toThrow('stopped before it finished')
   })
+
+  it.each([
+    { sources: undefined },
+    { sources: [null] },
+    { answer: '   ' },
+    { history: [null] },
+    { summary: 42 },
+  ])('rejects a malformed completion in either response format (%j)', async (invalid) => {
+    const payload = { ...chatResponse('Complete'), ...invalid }
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json(payload))
+      .mockResolvedValueOnce(new Response(eventStream([sse('done', payload)])))
+    for (let i = 0; i < 2; i++) {
+      await expect(streamChat({ message: 'Q?', history: [] })).rejects.toThrow('stopped before it finished')
+    }
+  })
+
+  it.each([sse('text', { text: 5 }), sse('sources', {}), sse('done', null), 'event: text\ndata: {'])(
+    'stops invalid events before they reach the chat (%s)',
+    async (event) => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(eventStream([event])))
+      const handler = vi.fn()
+      await expect(streamChat({ message: 'Q?', history: [] }, { onText: handler, onSources: handler }))
+        .rejects.toThrow('stopped before it finished')
+      expect(handler).not.toHaveBeenCalled()
+    },
+  )
 })
 
 it('describes network failures and unknown errors safely', () => {
