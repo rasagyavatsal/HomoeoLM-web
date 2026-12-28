@@ -190,6 +190,25 @@ describe('saved chats', () => {
     expect(within(screen.getByRole('navigation', { name: 'Chats' })).getByRole('button', { name: 'Delete me?' })).toBeInTheDocument()
   })
 
+  it('keeps a deleted chat gone when its follow-up was still streaming', async () => {
+    serve({ chat: [() => answerStream('Saved answer.'), (init) => pending(init?.signal)] })
+    render(<App />)
+    await ask('First?')
+    await screen.findByText('Saved answer.')
+    await ask('Follow-up?')
+    await screen.findByRole('button', { name: 'Stop answering' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete “First?”' }))
+    expect(await screen.findByText('Chat deleted')).toBeInTheDocument()
+    expect(localStorage.getItem('HomoeoLM.library.v1')).toBe('[]')
+    expect(pendingAnswer.get()).toBeNull()
+    expect(screen.getByText('Your chats will appear here.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Saved answer.')).toBeInTheDocument()
+    expect(screen.getByText('Stopped.')).toBeInTheDocument()
+  })
+
   it('recovers an interrupted pending answer as a retryable error on reload', async () => {
     localStorage.setItem('HomoeoLM.openChat', 'pending-chat')
     pendingAnswer.save({

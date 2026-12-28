@@ -17,8 +17,8 @@ export interface Account {
 export interface AuthClient {
   /** Calls `listener` with the signed-in account, or null, now and after every change. */
   subscribe(listener: (account: Account | null) => void): () => void
-  /** A current ID token for the API. */
-  token(): Promise<string>
+  /** A current ID token for the API, optionally bound to the account that queued the request. */
+  token(expectedUid?: string): Promise<string>
   /** Start a silent anonymous guest session when no user is signed in yet. */
   signInAnonymously(): Promise<void>
   /** The previous anonymous session's ID token waiting to be merged into the signed-in account, if any. */
@@ -124,10 +124,10 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
         unsubscribe()
       }
     },
-    async token() {
+    async token(expectedUid) {
       if (refreshing) await refreshing
       const user = auth.currentUser
-      if (!user) throw new ShownError('Please sign in again.')
+      if (!user || (expectedUid !== undefined && user.uid !== expectedUid)) throw new ShownError('Please sign in again.')
       if (user.emailVerified && !user.isAnonymous) {
         const result = await user.getIdTokenResult()
         if (result.claims.email_verified !== true) return user.getIdToken(true)

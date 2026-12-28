@@ -126,6 +126,7 @@ export class LocalLibrary implements ChatLibrary {
  * anonymous Firebase session.
  */
 export class AccountLibrary implements ChatLibrary, RatingClient {
+  readonly #chatRequests = new Map<string, Promise<Response>>()
   readonly #token: () => Promise<string>
   readonly #hasSession: () => boolean
   readonly #ensureSession: () => Promise<void>
@@ -151,6 +152,19 @@ export class AccountLibrary implements ChatLibrary, RatingClient {
     return response
   }
 
+  // Each PUT replaces a whole chat. A late save must not undo a follow-up or a deletion.
+  async #chatRequest(id: string, init: RequestInit = {}): Promise<Response> {
+    const send = () => this.#request(`/api/chats/${encodeURIComponent(id)}`, init, init.method === 'PUT')
+    const previous = this.#chatRequests.get(id)
+    const request = previous ? previous.then(send, send) : send()
+    this.#chatRequests.set(id, request)
+    try {
+      return await request
+    } finally {
+      if (this.#chatRequests.get(id) === request) this.#chatRequests.delete(id)
+    }
+  }
+
   async list(): Promise<ChatSummary[]> {
     if (!this.#hasSession()) return []
     return ((await (await this.#request('/api/chats')).json()) as ChatList).chats
@@ -160,7 +174,7 @@ export class AccountLibrary implements ChatLibrary, RatingClient {
     if (!this.#hasSession()) return null
     let chat: SavedConversation
     try {
-      chat = (await (await this.#request(`/api/chats/${encodeURIComponent(id)}`)).json()) as SavedConversation
+      chat = (await (await this.#chatRequest(id)).json()) as SavedConversation
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null
       throw error
@@ -184,21 +198,17 @@ export class AccountLibrary implements ChatLibrary, RatingClient {
       history: conversation.history,
       ...(conversation.summary !== undefined ? { summary: conversation.summary } : {}),
     }
-    const response = await this.#request(
-      `/api/chats/${encodeURIComponent(conversation.id)}`,
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(chat),
-      },
-      true,
-    )
+    const response = await this.#chatRequest(conversation.id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(chat),
+    })
     return (await response.json()) as ChatSummary
   }
 
   async remove(id: string): Promise<void> {
     if (!this.#hasSession()) return
-    await this.#request(`/api/chats/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await this.#chatRequest(id, { method: 'DELETE' })
   }
 
   /** Save the ratings of one answer, replacing any sent for it before. */

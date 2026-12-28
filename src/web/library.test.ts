@@ -85,6 +85,42 @@ describe('LocalLibrary', () => {
 })
 
 describe('AccountLibrary', () => {
+  it('orders saves, reopens and deletion per chat even when an earlier save stalls', async () => {
+    const remote = new AccountLibrary(async () => 'tok')
+    let release!: () => void
+    const stalled = new Promise<void>((resolve) => { release = resolve })
+    const requests: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const id = String(input).split('/').at(-1)!
+      const method = init?.method ?? 'GET'
+      requests.push(`${method} ${id}`)
+      if (requests.length === 1) await stalled
+      if (method === 'DELETE') return new Response(null, { status: 204 })
+      return json(conversation(id, 2))
+    })
+
+    const first = remote.save(conversation('a', 1))
+    const second = remote.save(conversation('a', 2))
+    const reopen = remote.open('a')
+    const remove = remote.remove('a')
+    await remote.save(conversation('b', 3))
+    expect(requests).toEqual(['PUT a', 'PUT b'])
+    release()
+    await Promise.all([first, second, reopen, remove])
+    expect(requests).toEqual(['PUT a', 'PUT b', 'PUT a', 'GET a', 'DELETE a'])
+  })
+
+  it('lets a later save proceed after a failed save', async () => {
+    const remote = new AccountLibrary(async () => 'tok')
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ detail: 'Save failed.' }, 503))
+      .mockResolvedValueOnce(json({ id: 'a', title: 'Chat a', updatedAt: 2 }))
+    const first = remote.save(conversation('a', 1))
+    const second = remote.save(conversation('a', 2))
+    await expect(first).rejects.toThrow('Save failed.')
+    await expect(second).resolves.toMatchObject({ updatedAt: 2 })
+  })
+
   it('stays empty without a session and starts one on write', async () => {
     let signedIn = false
     const ensureSession = vi.fn(async () => {

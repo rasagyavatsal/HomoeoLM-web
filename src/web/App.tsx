@@ -143,11 +143,6 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     }
   }, [configAttempt])
 
-  const createRemote = useCallback(
-    (client: AuthClient) => new AccountLibrary(() => client.token()),
-    [],
-  )
-
   const refreshBilling = useCallback(async () => {
     const client = authRef.current
     const current = accountRef.current
@@ -226,7 +221,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       const fresh = from !== null && from.kind !== 'anonymous' && from.uid !== session.uid
       if (fresh) setWorkspaceKey((key) => key + 1)
       setLibrary(null)
-      const remote = createRemote(auth)
+      const remote = new AccountLibrary(() => auth.token(session.uid))
       if (pendingMerge) {
         try {
           await remote.merge(pendingMerge)
@@ -247,7 +242,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     return () => {
       active = false
     }
-  }, [account, auth, createRemote, local, notify])
+  }, [account, auth, local, notify])
 
   // Automatically re-check verification when returning to this tab.
   const unverifiedUid = account && !account.anonymous && !account.verified ? account.uid : undefined
@@ -554,6 +549,7 @@ function Workspace({
   const [reopen] = useState(() => openChat.get())
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const composer = useRef<ComposerHandle>(null)
+  const deleting = useRef(new Set<string>())
 
   // Chats answered before there is a library to save to, saved once there is one.
   const unsaved = useRef(new Map<string, Conversation>())
@@ -683,9 +679,10 @@ function Workspace({
 
   const openSaved = async (id: string) => {
     setSidebarOpen(false)
-    if (!library || id === conversation.id) return
+    if (!library || id === conversation.id || deleting.current.has(id)) return
     try {
       const saved = await library.open(id)
+      if (deleting.current.has(id)) return
       if (!saved) {
         setChats((list) => list?.filter((item) => item.id !== id) ?? null)
         setNotice('That chat no longer exists.')
@@ -698,7 +695,12 @@ function Workspace({
   }
 
   const remove = async (id: string) => {
-    if (!library) return
+    if (!library || deleting.current.has(id)) return
+    deleting.current.add(id)
+    // Switching away stops a stream and saves its partial answer. Do that before
+    // reading the Undo snapshot, so the save cannot recreate a deleted chat.
+    const wasOpen = id === current.current.id
+    if (wasOpen) startNew()
     const previousUpdatedAt = chatsRef.current?.find((item) => item.id === id)?.updatedAt ?? 0
     try {
       const opened = await library.open(id)
@@ -707,14 +709,14 @@ function Workspace({
           ? { ...opened, updatedAt: previousUpdatedAt }
           : opened
       await library.remove(id)
-      const wasOpen = id === current.current.id
       deletedRef.current = snapshot ? { chat: snapshot, library, open: wasOpen } : null
       setChats((list) => list?.filter((item) => item.id !== id) ?? null)
       if (snapshot) setNotice('Chat deleted', true)
-      if (wasOpen) startNew()
-      else pendingAnswer.clear(id)
+      pendingAnswer.clear(id)
     } catch (error) {
       setNotice(`That chat could not be deleted. ${errorMessage(error)}`)
+    } finally {
+      deleting.current.delete(id)
     }
   }
 

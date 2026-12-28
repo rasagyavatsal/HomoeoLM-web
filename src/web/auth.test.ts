@@ -140,6 +140,7 @@ describe('auth refresh token ordering', () => {
     }
 
     const client = await connectAuth(CONFIG)
+    await expect(client.token('previous-account')).rejects.toThrow('Please sign in again.')
     expect(await client.token()).toBe('refreshed-token')
     expect(refreshed).toBe(true)
   })
