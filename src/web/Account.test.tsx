@@ -161,6 +161,14 @@ function serve({ chat = [] as (() => Response)[], billingEnabled = false } = {})
       const saved = chats.get(id)
       return saved ? json({ messages: saved.messages, history: saved.history, updatedAt: saved.updatedAt }) : json({ detail: 'Chat not found.' }, 404)
     }
+    if (id && method === 'DELETE') {
+      chats.delete(id)
+      const prefix = `${token}/${id}-`
+      for (const key of [...feedback.keys()]) {
+        if (key.startsWith(prefix)) feedback.delete(key)
+      }
+      return new Response(null, { status: 204 })
+    }
     return json({ detail: 'Not Found' }, 404)
   })
   return server
@@ -665,4 +673,53 @@ it('keeps chats on this device when the server has no accounts', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Guest' }))
   expect(screen.getByRole('menuitem', { name: 'Privacy Policy' })).toBeInTheDocument()
   expect(screen.queryByRole('menuitem', { name: 'Sign in to sync chats' })).not.toBeInTheDocument()
+})
+
+it('restores saved feedback ratings when undoing a deleted chat', async () => {
+  fake.account = ALICE
+  const { store, feedback } = serve()
+  store.set(
+    'alice',
+    new Map([
+      [
+        'rated-1',
+        {
+          title: 'Bryonia keynotes',
+          updatedAt: Date.now(),
+          messages: [
+            { id: 0, role: 'user', content: 'Bryonia keynotes' },
+            { id: 1, role: 'assistant', content: 'Worse from motion.' },
+          ],
+          history: [],
+        },
+      ],
+    ]),
+  )
+  feedback.set('alice/rated-1-1', {
+    question: 'Bryonia keynotes',
+    answer: 'Worse from motion.',
+    rating: 'down',
+    sources: [],
+    reasons: ['missing_information'],
+    comment: 'Add Kent citation',
+  })
+
+  render(<App />)
+  const delBtn = await screen.findByRole('button', { name: 'Delete “Bryonia keynotes”' })
+  await userEvent.click(delBtn)
+
+  const toast = await screen.findByRole('alert')
+  expect(toast).toHaveTextContent('Chat deleted')
+  expect(feedback.has('alice/rated-1-1')).toBe(false)
+
+  await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+  await screen.findByRole('button', { name: 'Bryonia keynotes' })
+  expect(feedback.get('alice/rated-1-1')).toEqual({
+    question: 'Bryonia keynotes',
+    answer: 'Worse from motion.',
+    rating: 'down',
+    sources: [],
+    reasons: ['missing_information'],
+    comment: 'Add Kent citation',
+  })
 })

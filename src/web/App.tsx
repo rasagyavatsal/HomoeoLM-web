@@ -2,7 +2,14 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffec
 
 import { BrandLogo } from '@/components/BrandMark'
 import type { RoutePath } from '@/lib/router'
-import { type BillingStatus, type ChatMode, type ChatSummary, type ClientConfig, MAX_SAVED_MESSAGES } from './contracts.ts'
+import {
+  type AnswerRatings,
+  type BillingStatus,
+  type ChatMode,
+  type ChatSummary,
+  type ClientConfig,
+  MAX_SAVED_MESSAGES,
+} from './contracts.ts'
 import { AccountControls } from './AccountControls.tsx'
 import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
@@ -26,7 +33,7 @@ import { PractitionerNotice } from './PractitionerNotice.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { Thread } from './Thread.tsx'
 import { useChat } from './useChat.ts'
-import { useFeedback } from './useFeedback.ts'
+import { feedbackFor, feedbackId, useFeedback } from './useFeedback.ts'
 import { Welcome } from './Welcome.tsx'
 import './tokens.css'
 import './styles.css'
@@ -52,6 +59,7 @@ interface DeletedChat {
   chat: Conversation
   library: ChatLibrary
   open: boolean
+  ratings?: Record<number, AnswerRatings> | undefined
 }
 
 interface ChatAppProps {
@@ -698,7 +706,16 @@ function Workspace({
     const selection = deleted.open && !current.current.messages.length ? { id: deleted.chat.id } : null
     if (selection) opening.current = selection
     void deleted.library.save(deleted.chat).then(
-      () => {
+      async () => {
+        if (deleted.ratings && isRatingClient(deleted.library)) {
+          const ratingLib = deleted.library
+          await Promise.allSettled(
+            Object.entries(deleted.ratings).map(([messageId, answerRatings]) => {
+              const fb = feedbackFor(deleted.chat.messages, Number(messageId), answerRatings)
+              return fb ? ratingLib.rate(feedbackId(deleted.chat.id, Number(messageId)), fb) : Promise.resolve()
+            }),
+          )
+        }
         const summary: ChatSummary = {
           id: deleted.chat.id,
           title: deleted.chat.title,
@@ -778,9 +795,10 @@ function Workspace({
         opened && opened.updatedAt === 0 && previousUpdatedAt > 0
           ? { ...opened, updatedAt: previousUpdatedAt }
           : opened
+      const ratings = snapshot && isRatingClient(library) ? await library.ratings(id).catch(() => undefined) : undefined
       await library.remove(id)
       removedWhileLoading.current?.add(id)
-      deletedRef.current = snapshot ? { chat: snapshot, library, open: wasOpen } : null
+      deletedRef.current = snapshot ? { chat: snapshot, library, open: wasOpen, ratings } : null
       setChats((list) => list?.filter((item) => item.id !== id) ?? null)
       if (snapshot) setNotice('Chat deleted', true)
       pendingAnswer.clear(id)

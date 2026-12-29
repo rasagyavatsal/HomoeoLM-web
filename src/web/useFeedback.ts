@@ -17,11 +17,11 @@ export type NoteHandler = (messageId: number, note: AnswerNote) => Promise<boole
 
 const UNRATED: AnswerRatings = { answer: null, sources: {}, reasons: [], comment: null }
 
-function feedbackId(chatId: string, messageId: number): string {
+export function feedbackId(chatId: string, messageId: number): string {
   return `${chatId}-${messageId}`
 }
 
-function feedbackFor(messages: readonly Message[], messageId: number, ratings: AnswerRatings): Feedback | null {
+export function feedbackFor(messages: readonly Message[], messageId: number, ratings: AnswerRatings): Feedback | null {
   const index = messages.findIndex((message) => message.id === messageId)
   const answer = messages[index]
   const question = messages[index - 1]
