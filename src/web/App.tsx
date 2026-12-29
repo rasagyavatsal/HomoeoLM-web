@@ -8,7 +8,7 @@ import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
 import { AuthDialog, VerifyEmailDialog } from './AuthDialog.tsx'
 import { Composer, type ComposerHandle } from './Composer.tsx'
-import { type Conversation, type Message, newConversation } from './conversation.ts'
+import { type Conversation, newConversation } from './conversation.ts'
 import { Dialog } from './Dialog.tsx'
 import { CloseIcon, MenuIcon, NewChatIcon } from './icons.tsx'
 import {
@@ -584,7 +584,7 @@ function Workspace({
   // Ratings are saved through the API for anonymous and verified accounts alike.
   const ratingClient = isRatingClient(library) ? library : null
   const feedback = useFeedback(conversation, ratingClient, setNotice)
-  const scroller = useFollow(conversation.messages)
+  const scroller = useFollow(conversation)
   const isEmpty = conversation.messages.length === 0
   const composerArea = useComposerHeight(isEmpty)
   // The open chat, for callbacks that finish after it may have changed.
@@ -874,30 +874,32 @@ function useMediaQuery(query: string): boolean {
  * Keep a scroll container at its end as messages stream in, unless the reader has scrolled up.
  * A new question, or another chat, always scrolls to the end.
  */
-function useFollow(messages: readonly Message[]) {
+function useFollow({ id, messages }: Conversation) {
   const ref = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
   const last = messages.at(-1)
+  const empty = !messages.length
   const questions = messages.filter((message) => message.role === 'user').length
 
+  // Leaving the welcome screen replaces its scroll container with the thread's.
   useEffect(() => {
     const element = ref.current
-    if (!element) return
+    if (empty || !element) return
     const onScroll = () => {
       pinned.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
     }
     element.addEventListener('scroll', onScroll, { passive: true })
     return () => element.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [empty])
 
   useLayoutEffect(() => {
     pinned.current = true
-  }, [questions])
+  }, [id, questions])
 
   useLayoutEffect(() => {
     const element = ref.current
     if (element && pinned.current) element.scrollTop = element.scrollHeight
-  }, [messages.length, last?.content, last?.status, last?.progress])
+  }, [id, messages.length, last?.content, last?.status, last?.progress])
 
   return ref
 }

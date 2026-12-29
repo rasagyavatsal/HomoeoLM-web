@@ -126,6 +126,24 @@ describe('asking', () => {
     expect(screen.getAllByRole('heading', { name: 'Retry this?' })).toHaveLength(1)
   })
 
+  it('respects a reader scrolling up while the first answer is streaming', async () => {
+    let finish!: (response: Response) => void
+    serve({ chat: [() => new Promise<Response>((resolve) => { finish = resolve }), () => answerStream('Next.')] })
+    const { container } = render(<App />)
+    await ask('Long?')
+    await screen.findByRole('button', { name: 'Stop answering' })
+    const scroller = container.querySelector<HTMLDivElement>('.scroller')!
+    Object.defineProperties(scroller, { scrollHeight: { value: 1200 }, clientHeight: { value: 400 } })
+    scroller.scrollTop = 125
+    scroller.dispatchEvent(new Event('scroll'))
+    await act(async () => finish(answerStream('End.')))
+    await screen.findByText('End.')
+    expect(scroller.scrollTop).toBe(125)
+    await ask('More?')
+    await screen.findByText('Next.')
+    expect(scroller.scrollTop).toBe(1200)
+  })
+
   it('stops an answer in progress and saves stopped state', async () => {
     serve({ chat: [(init) => pending(init?.signal)] })
     render(<App />)
