@@ -43,13 +43,13 @@ function buildNotFoundHtml(): string {
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="/fonts/manrope.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0F1511" />
+    <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Page not found · HomoeoLM</title>
     <style>
-      :root { color-scheme: dark; --bg: #0F1511; --fg: #EEF4EA; --muted: #A7B5A5; --accent: #A3E35F; }
+      :root { color-scheme: dark; --bg: #000000; --fg: #F2F2F2; --muted: #A8A8A8; --accent: #A3E35F; }
       body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--fg); padding: 2rem; box-sizing: border-box; }
       main { max-width: 28rem; text-align: center; }
       h1 { font-size: 2rem; font-weight: 500; margin: 0 0 0.75rem; }

@@ -14,12 +14,12 @@ const WORDMARK_PATHS = [
   'M429.50 0.00 L447.10 0.00 L466.80 55.90 L467.00 55.90 L486.20 0.00 L503.60 0.00 L503.60 71.40 L491.70 71.40 L491.70 16.30 L491.50 16.30 L471.70 71.40 L461.40 71.40 L441.60 16.30 L441.40 16.30 L441.40 71.40 L429.50 71.40 Z',
 ]
 
-/** Frosted vial (#EEF4EA) with Moss lime (#A3E35F) globules. */
+/** Frosted vial (#F2F2F2) with Moss lime (#A3E35F) globules. */
 export function BrandMark({ className = 'size-7' }: { className?: string }) {
   return (
     <svg className={`shrink-0 ${className}`} viewBox="0 0 100 100" aria-hidden="true">
       <g transform="rotate(45 50 50)">
-        <path fill="var(--hr-text, #EEF4EA)" fillRule="evenodd" d={VIAL_PATH} />
+        <path fill="var(--hr-text, #F2F2F2)" fillRule="evenodd" d={VIAL_PATH} />
         <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_LEFT} />
         <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_RIGHT} />
       </g>
@@ -32,11 +32,11 @@ export function BrandLogo({ className = 'h-6 w-auto' }: { className?: string }) 
   return (
     <svg className={`shrink-0 ${className}`} viewBox="0 0 590 100" aria-hidden="true">
       <g transform="rotate(45 50 50)">
-        <path fill="var(--hr-text, #EEF4EA)" fillRule="evenodd" d={VIAL_PATH} />
+        <path fill="var(--hr-text, #F2F2F2)" fillRule="evenodd" d={VIAL_PATH} />
         <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_LEFT} />
         <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_RIGHT} />
       </g>
-      <g fill="var(--hr-text, #EEF4EA)" transform="translate(118 18) scale(.89)">
+      <g fill="var(--hr-text, #F2F2F2)" transform="translate(118 18) scale(.89)">
         {WORDMARK_PATHS.map((d, i) => (
           <path key={i} d={d} />
         ))}

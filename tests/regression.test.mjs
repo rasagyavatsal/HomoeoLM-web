@@ -73,12 +73,26 @@ test('interactive controls retain explicit focus-visible outlines and forced-col
   assert.match(chatCss, /forced-colors:\s*active/)
 })
 
-test('dark-only Moss palette meets WCAG AA 4.5:1 contrast and print styles force light colors', () => {
+test('dark-only black palette meets WCAG AA 4.5:1 contrast, stays neutral, and print styles force light colors', () => {
   const css = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
+  const tokens = fs.readFileSync(path.join(rootDir, 'src', 'web', 'tokens.css'), 'utf8')
   const subtleMatch = css.match(/:root\s*\{[\s\S]*?--hr-text-subtle:\s*#([0-9a-f]{6})/i)
   const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hr-canvas:\s*#([0-9a-f]{6})/i)
   assert.ok(subtleMatch && canvasMatch, 'Expected --hr-text-subtle and --hr-canvas hex tokens in :root')
-  assert.equal(canvasMatch[1].toUpperCase(), '0F1511')
+  assert.equal(canvasMatch[1].toUpperCase(), '000000')
+  assert.match(tokens, /--moss-bg:\s*#000000;/i)
+  for (const [source, names] of [
+    [tokens, ['--moss-bg', '--moss-sunken', '--moss-surface', '--moss-raised', '--moss-hover', '--moss-selected', '--moss-border', '--moss-border-strong']],
+    [css, ['--hr-canvas', '--hr-surface', '--hr-surface-raised', '--hr-surface-sunken', '--hr-border', '--hr-border-strong']],
+  ]) {
+    for (const name of names) {
+      const match = source.match(new RegExp(`${name}:\\s*#([0-9a-f]{6})`, 'i'))
+      assert.ok(match, `Expected hex token ${name}`)
+      const hex = match[1].toUpperCase()
+      assert.equal(hex.slice(0, 2), hex.slice(2, 4), `${name} should be neutral without tint, got #${hex}`)
+      assert.equal(hex.slice(2, 4), hex.slice(4, 6), `${name} should be neutral without tint, got #${hex}`)
+    }
+  }
   const lum = (hex) => {
     const [r, g, b] = [0, 2, 4]
       .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -100,10 +114,12 @@ test('router collapses repeated slashes and syncs Open Graph meta tags on SPA na
   assert.match(src, /meta\[property="og:url"\]/)
 })
 
-test('404.html includes Moss dark theme-color and favicon and firebase.json sets baseline security headers', () => {
+test('404.html and index.html use pure black theme-color and favicon and firebase.json sets baseline security headers', () => {
   const html404 = readDist('404.html')
+  const indexHtml = readDist('index.html')
   assert.match(html404, /<link rel="icon"/)
-  assert.match(html404, /<meta name="theme-color" content="#0F1511"/)
+  assert.match(html404, /<meta name="theme-color" content="#000000"/)
+  assert.match(indexHtml, /<meta name="theme-color" content="#000000"/)
 
   const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
   const rootRule = firebaseConfig.hosting.headers.find((h) => h.source === '**')
