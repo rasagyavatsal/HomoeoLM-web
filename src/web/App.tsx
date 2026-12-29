@@ -555,6 +555,7 @@ function Workspace({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const composer = useRef<ComposerHandle>(null)
   const deleting = useRef(new Set<string>())
+  const removedWhileLoading = useRef<Set<string> | null>(null)
 
   // Chats answered before there is a library to save to, saved once there is one.
   const unsaved = useRef(new Map<string, Conversation>())
@@ -600,6 +601,8 @@ function Workspace({
     setChats(null)
     if (!library) return
     let active = true
+    const removed = new Set<string>()
+    removedWhileLoading.current = removed
     const saving = [...unsaved.current.values()].map((conversation) =>
       library
         .save(conversation)
@@ -610,10 +613,20 @@ function Workspace({
     Promise.all(saving)
       .then(() => library.list())
       .then(
-        (list) => active && setChats(list),
+        (list) => {
+          if (!active) return
+          removedWhileLoading.current = null
+          // New answers and deletions can finish while this snapshot is in flight.
+          setChats((current) => {
+            const edited = new Set(current?.map((chat) => chat.id))
+            const rest = list.filter(({ id }) => !edited.has(id) && !removed.has(id))
+            return [...(current ?? []), ...rest].sort((a, b) => b.updatedAt - a.updatedAt)
+          })
+        },
         (error: unknown) => {
           if (!active) return
-          setChats([])
+          removedWhileLoading.current = null
+          setChats((current) => current ?? [])
           setNotice(`Your chats could not be loaded. ${errorMessage(error)}`)
         },
       )
@@ -726,6 +739,7 @@ function Workspace({
           ? { ...opened, updatedAt: previousUpdatedAt }
           : opened
       await library.remove(id)
+      removedWhileLoading.current?.add(id)
       deletedRef.current = snapshot ? { chat: snapshot, library, open: wasOpen } : null
       setChats((list) => list?.filter((item) => item.id !== id) ?? null)
       if (snapshot) setNotice('Chat deleted', true)

@@ -286,6 +286,25 @@ it('saves answers to the account and reopens them', async () => {
   expect(await screen.findByRole('heading', { name: 'Synced?' })).toBeInTheDocument()
 })
 
+it('keeps an answer saved while the initial list is loading', async () => {
+  fake.account = ALICE
+  serve({ chat: [() => answerStream('New answer.')] })
+  let release!: () => void
+  vi.spyOn(AccountLibrary.prototype, 'list').mockImplementationOnce(async () => {
+    await new Promise<void>((resolve) => { release = resolve })
+    return [{ id: 'existing', title: 'Older chat', updatedAt: 1 }]
+  })
+  render(<App />)
+  await screen.findByText('alice@example.com')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'New question?{Enter}')
+  await screen.findByText('New answer.')
+  const chats = within(sidebar())
+  expect(await chats.findByRole('button', { name: 'New question?' })).toBeInTheDocument()
+  await act(async () => release())
+  expect(await chats.findByRole('button', { name: 'Older chat' })).toBeInTheDocument()
+  expect(chats.getAllByRole('button', { name: 'New question?' })).toHaveLength(1)
+})
+
 it('shows plan usage and billing links when billing is enabled', async () => {
   fake.account = ALICE
   serve({ billingEnabled: true })
