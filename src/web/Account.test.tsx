@@ -253,6 +253,22 @@ it('prompts anonymous sessions to sign in on submit and merges legacy chats on s
   expect(fake.anonSignIns).toBe(0)
 })
 
+it('finishes loading the chat library if Firebase refreshes the same account during a merge', async () => {
+  fake.account = ALICE
+  fake.pendingMerge = 'token-guest'
+  const { requests } = serve()
+  let finish!: () => void
+  const merging = new Promise<void>((resolve) => { finish = resolve })
+  const merge = vi.spyOn(AccountLibrary.prototype, 'merge').mockReturnValueOnce(merging)
+  render(<App />)
+  await waitFor(() => expect(merge).toHaveBeenCalledOnce())
+  await act(async () => fake.set({ ...ALICE }))
+  await act(async () => finish())
+  expect(merge).toHaveBeenCalledOnce()
+  expect(requests).toContain('GET /api/chats')
+  expect(screen.getByText('Your chats will appear here.')).toBeInTheDocument()
+})
+
 it('personalizes the greeting with the signed-in reader name', async () => {
   fake.account = {
     uid: 'u1',

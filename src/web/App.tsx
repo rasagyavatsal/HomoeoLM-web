@@ -173,16 +173,16 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     }
   }, [])
 
-  // Reset the workspace before the browser can paint a different user's chats.
+  // A token refresh can replace the account object in the middle of a guest merge.
+  // Only a change of identity or verification state should cancel the library load.
+  const session = account === undefined ? null : sessionOf(account)
   useLayoutEffect(() => {
-    if (account === undefined) return
+    if (!session) return
     if (!auth) {
       setLibrary(local)
       return
     }
-    const session = sessionOf(account)
     const from = previousSession.current
-    if (from?.key === session.key) return
     previousSession.current = session
 
     let active = true
@@ -239,6 +239,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           if (active) notify('Your guest chats could not be moved into your account.')
         }
       }
+      if (!active) return
       const failed = await moveIntoAccount(local, remote)
       if (!active) return
       setLibrary(remote)
@@ -251,7 +252,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     return () => {
       active = false
     }
-  }, [account, auth, local, notify])
+  }, [session?.key, auth, local, notify])
 
   // Automatically re-check verification when returning to this tab.
   const unverifiedUid = account && !account.anonymous && !account.verified ? account.uid : undefined
