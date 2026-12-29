@@ -104,7 +104,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       return
     }
     void client
-      .token()
+      .token(current?.uid)
       .then((token) => warmup(token))
       .catch(() => {
         lastWarmupAt.current = 0
@@ -130,6 +130,15 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
         setAuth(client)
         unsubscribe = client.subscribe((next) => {
           if (!active) return
+          // Firebase also reports sign-outs and account switches made in other tabs.
+          // Clear private state in the same render that changes the visible account.
+          const previous = accountRef.current
+          if (previous && !previous.anonymous && previous.uid !== next?.uid) {
+            setDraft('')
+            setBilling(null)
+            setNotice(null)
+            deletedRef.current = null
+          }
           setAccount(next)
         })
       })
@@ -151,7 +160,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       return
     }
     try {
-      const token = await client.token()
+      const token = await client.token(current.uid)
       const status = await getJson<BillingStatus>('/api/billing/status', {
         headers: { Authorization: `Bearer ${token}` },
       })
@@ -164,8 +173,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     }
   }, [])
 
-  // Keep guest, unverified, and verified chat libraries synchronized cleanly.
-  useEffect(() => {
+  // Reset the workspace before the browser can paint a different user's chats.
+  useLayoutEffect(() => {
     if (account === undefined) return
     if (!auth) {
       setLibrary(local)
@@ -302,8 +311,9 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
 
   // An unverified account has no remote-only library yet, but can still be deleted.
   const deleteAccount = async () => {
-    if (!auth) return
-    await new AccountLibrary(() => auth.token()).deleteAccount()
+    if (!auth || !account) return
+    await new AccountLibrary(() => auth.token(account.uid)).deleteAccount()
+    if (accountRef.current?.uid !== account.uid) return
     deletedRef.current = null
     openChat.set(null)
     pendingAnswer.clear()
@@ -315,13 +325,13 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
 
   const getToken = useCallback(async (): Promise<string | null> => {
     const client = authRef.current
-    if (!client || !accountRef.current) return null
+    if (!client || !verifiedUid) return null
     try {
-      return await client.token()
+      return await client.token(verifiedUid)
     } catch {
       return null
     }
-  }, [])
+  }, [verifiedUid])
 
   const drawer = useMediaQuery('(max-width: 52rem)')
   const [restoreSignal, setRestoreSignal] = useState(0)

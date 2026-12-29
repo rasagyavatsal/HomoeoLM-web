@@ -528,6 +528,22 @@ it('undoes a rating that could not be saved', async () => {
   expect(helpful).toHaveAttribute('aria-pressed', 'false')
 })
 
+it.each([null, { ...ALICE, uid: 'bob', email: 'bob@example.com' }])(
+  'clears private drafts when another tab signs out or changes accounts (%j)',
+  async (next) => {
+    fake.account = ALICE
+    serve()
+    render(<App />)
+    await screen.findByText('alice@example.com')
+    const question = () => screen.getByRole('textbox', { name: 'Your question' })
+    await userEvent.type(question(), 'Unsent private draft')
+    await act(async () => fake.set({ ...ALICE }))
+    expect(question()).toHaveValue('Unsent private draft')
+    await act(async () => fake.set(next))
+    expect(question()).toHaveValue('')
+  },
+)
+
 it('signs out back to the signed-out homepage without leaving private chats visible', async () => {
   fake.account = ALICE
   serve({ chat: [() => answerStream('Private answer.')] })
