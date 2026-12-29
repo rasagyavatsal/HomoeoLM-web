@@ -2,7 +2,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffec
 
 import { BrandLogo } from '@/components/BrandMark'
 import type { RoutePath } from '@/lib/router'
-import type { BillingStatus, ChatMode, ChatSummary, ClientConfig } from './contracts.ts'
+import { type BillingStatus, type ChatMode, type ChatSummary, type ClientConfig, MAX_SAVED_MESSAGES } from './contracts.ts'
 import { AccountControls } from './AccountControls.tsx'
 import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
@@ -709,7 +709,16 @@ function Workspace({
 
   const focusComposer = () => composer.current?.focus()
 
+  const hasRoom = () => {
+    // Failed attempts aren't persisted. Reserve space for both sides of the next exchange.
+    const { messages } = conversation
+    if (messages.length + 2 <= MAX_SAVED_MESSAGES || savedMessages(messages).length + 2 <= MAX_SAVED_MESSAGES) return true
+    setNotice('This chat is full. Start a new chat to send your question.')
+    return false
+  }
+
   const ask = (question: string) => {
+    if (!hasRoom()) return false
     opening.current = null
     chat.ask(question)
   }
@@ -856,6 +865,7 @@ function Workspace({
                   key={conversation.id}
                   messages={conversation.messages}
                   onRetry={() => {
+                    if (!hasRoom()) return
                     opening.current = null
                     chat.retry()
                   }}

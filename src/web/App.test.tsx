@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.tsx'
+import { MAX_SAVED_MESSAGES } from './contracts.ts'
 import { salutationAt } from './greetings.ts'
 import { LocalLibrary, openChat, pendingAnswer } from './library.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
@@ -124,6 +125,30 @@ describe('asking', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Complete.')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { name: 'Retry this?' })).toHaveLength(1)
+  })
+
+  it('keeps the draft and spends no question when another exchange would exceed the save limit', async () => {
+    const { asked } = serve({ chat: [() => answerStream('Answer.')] })
+    const messages = Array.from({ length: MAX_SAVED_MESSAGES }, (_, id) => ({
+      id, role: id % 2 ? 'assistant' as const : 'user' as const, content: `Item ${id}`,
+      ...(id % 2 ? { status: 'stopped' as const } : {}),
+    }))
+    await new LocalLibrary().save({ id: 'full', title: 'A full chat', updatedAt: 1, messages, history: [] })
+    openChat.set('full')
+    render(<App />)
+    await screen.findByText('Item 0')
+    const composer = screen.getByLabelText('Your question')
+    fireEvent.change(composer, { target: { value: 'Next question' } })
+    await act(async () => { fireEvent.keyDown(composer, { key: 'Enter' }) })
+    expect(asked).toEqual([])
+    expect(composer).toHaveValue('Next question')
+    expect(screen.getByText(/This chat is full/)).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Chats' })).getByRole('button', { name: 'New chat' }))
+    const fresh = screen.getByLabelText('Your question')
+    expect(fresh).toHaveValue('Next question')
+    fireEvent.keyDown(fresh, { key: 'Enter' })
+    expect(await screen.findByText('Answer.')).toBeInTheDocument()
+    expect(asked).toEqual([{ message: 'Next question', history: [] }])
   })
 
   it('respects a reader scrolling up while the first answer is streaming', async () => {
