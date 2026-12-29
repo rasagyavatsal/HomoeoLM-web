@@ -12,6 +12,9 @@ HTMLDialogElement.prototype.showModal = function () {
 HTMLDialogElement.prototype.close = function () { this.open = false }
 window.scrollTo = () => {}
 
+// jsdom has no 2D canvas backend; return null quietly instead of logging Not implemented.
+HTMLCanvasElement.prototype.getContext = () => null
+
 // jsdom lays nothing out, so there are no sizes to observe.
 globalThis.ResizeObserver ??= class {
   observe() {}

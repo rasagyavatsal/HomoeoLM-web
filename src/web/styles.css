@@ -922,26 +922,10 @@
   pointer-events: none;
 }
 
-.hr-chat .moss-pixels-svg {
+.hr-chat .moss-pixels-canvas {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hr-chat .moss-pixel-star {
-    animation: moss-twinkle 4.8s ease-in-out infinite;
-  }
-}
-
-@keyframes moss-twinkle {
-  0%,
-  100% {
-    opacity: 0.92;
-  }
-  50% {
-    opacity: 0.42;
-  }
 }
 
 .hr-chat .empty-hero {
