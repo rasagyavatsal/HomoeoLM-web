@@ -219,6 +219,17 @@
 
 .hr-chat .main[data-empty] .topbar {
   border-bottom-color: transparent;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.78) 0%,
+    rgb(0 0 0 / 0.42) 68%,
+    transparent 100%
+  );
+}
+
+.hr-chat .main[data-empty] .topbar-brand,
+.hr-chat .main[data-empty] .topbar-heading {
+  filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.95));
 }
 
 .hr-chat .topbar-public {
@@ -952,6 +963,8 @@
 }
 
 .hr-chat .empty-composer {
+  position: relative;
+  z-index: 2;
   width: 100%;
 }
 
@@ -964,22 +977,44 @@
 }
 
 .hr-chat .welcome {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0;
 }
 
+.hr-chat .welcome::before {
+  content: '';
+  position: absolute;
+  inset: -2.25rem -4rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 66% 62% at 50% 50%,
+    rgb(0 0 0 / 0.92) 0%,
+    rgb(0 0 0 / 0.74) 38%,
+    rgb(0 0 0 / 0.28) 66%,
+    transparent 88%
+  );
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: radial-gradient(ellipse 68% 64% at 50% 50%, #000 32%, transparent 84%);
+  mask-image: radial-gradient(ellipse 68% 64% at 50% 50%, #000 32%, transparent 84%);
+}
+
 .hr-chat .tagline {
   font-family: var(--font-brand);
   font-size: var(--text-3xl);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.025em;
   line-height: var(--leading-tight);
   text-align: center;
   text-wrap: balance;
   color: var(--color-text);
-  filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.9)) drop-shadow(0 0 28px rgb(0 0 0 / 0.7));
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.95)) drop-shadow(0 2px 16px rgb(0 0 0 / 0.9));
 }
 
 .hr-chat .tagline-text {
