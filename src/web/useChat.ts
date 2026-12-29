@@ -19,6 +19,7 @@ export interface ChatControls {
 }
 
 interface UseChatOptions {
+  ownerId?: string
   onSettled?: (conversation: Conversation) => void
   getToken?: () => Promise<string | null>
   onAnswerSettled?: (status?: number) => void
@@ -33,6 +34,7 @@ export function useChat(
 ): ChatControls {
   const options: UseChatOptions =
     typeof onSettledOrOptions === 'function' ? { onSettled: onSettledOrOptions } : (onSettledOrOptions ?? {})
+  const { ownerId } = options
 
   const [conversation, setConversation] = useState(newConversation)
   const [mode, setModeState] = useState<ChatMode>(() => answerMode.get())
@@ -125,11 +127,11 @@ export function useChat(
           ...(status !== undefined ? { errorStatus: status } : {}),
           progress: undefined,
         }))
-        pendingAnswer.save(latest.current)
+        pendingAnswer.save(latest.current, ownerId)
         if (status === 402) onAnswerSettled.current?.(402)
       }
     },
-    [updateAnswer],
+    [ownerId, updateAnswer],
   )
 
   const ask = useCallback(
@@ -151,7 +153,7 @@ export function useChat(
         ],
       }
       commit(started)
-      pendingAnswer.save(started)
+      pendingAnswer.save(started, ownerId)
 
       const payload: ChatQuestion = {
         message: question,
@@ -161,7 +163,7 @@ export function useChat(
       }
       void answer(id, payload, controller)
     },
-    [answer, commit],
+    [answer, commit, ownerId],
   )
 
   const retry = useCallback(() => {

@@ -286,6 +286,62 @@ it('saves answers to the account and reopens them', async () => {
   expect(await screen.findByRole('heading', { name: 'Synced?' })).toBeInTheDocument()
 })
 
+it('recovers an answer after a failed save and only retries the save on reload', async () => {
+  fake.account = ALICE
+  const { store, requests } = serve({ chat: [() => answerStream('Keep this answer.', [], 'Keep?')] })
+  vi.spyOn(AccountLibrary.prototype, 'save').mockRejectedValueOnce(new TypeError('Offline'))
+  const { unmount } = render(<App />)
+  await screen.findByText('alice@example.com')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Keep?{Enter}')
+  await screen.findByText(/This chat could not be saved/)
+  expect(store.get('alice')?.size).toBe(0)
+  unmount()
+  render(<App />)
+  expect(await screen.findByText('Keep this answer.')).toBeInTheDocument()
+  await waitFor(() => expect(store.get('alice')?.size).toBe(1))
+  expect(requests.filter((item) => item === 'POST /api/chat')).toHaveLength(1)
+  expect(localStorage.getItem('HomoeoLM.pending.v1')).toBeNull()
+  expect(await within(sidebar()).findByRole('button', { name: 'Keep?' })).toBeInTheDocument()
+})
+
+it('does not show or resave a pending answer for another account on reload', async () => {
+  fake.account = ALICE
+  localStorage.setItem('HomoeoLM.openChat', 'pending')
+  localStorage.setItem('HomoeoLM.pending.v1', JSON.stringify({
+    id: 'pending', ownerId: 'other', title: 'Earlier chat', updatedAt: 2,
+    messages: [{ id: 0, role: 'user', content: 'Earlier question' }, { id: 1, role: 'assistant', content: 'Earlier answer' }],
+    history: [],
+  }))
+  const { store } = serve()
+  render(<App />)
+  await screen.findByText('Your chats will appear here.')
+  expect(screen.queryByText('Earlier answer')).not.toBeInTheDocument()
+  expect(store.get('alice')?.size).toBe(0)
+})
+
+it('never overwrites a changed conversation on a retry from browser storage', async () => {
+  fake.account = ALICE
+  const { store } = serve()
+  const saved: SavedChat = {
+    title: 'Other device', updatedAt: 10, history: [],
+    messages: [{ id: 0, role: 'user', content: 'Server question' }, { id: 1, role: 'assistant', content: 'Server answer' }],
+  }
+  store.set('alice', new Map([['same-id', saved]]))
+  localStorage.setItem('HomoeoLM.openChat', 'same-id')
+  localStorage.setItem('HomoeoLM.pending.v1', JSON.stringify({
+    id: 'same-id', ownerId: 'alice', title: 'Different conversation', updatedAt: 20,
+    messages: [
+      { id: 0, role: 'user', content: 'Old question' }, { id: 1, role: 'assistant', content: 'Old answer' },
+      { id: 2, role: 'user', content: 'Other question' }, { id: 3, role: 'assistant', content: 'Other answer' },
+    ],
+    history: [],
+  }))
+  const save = vi.spyOn(AccountLibrary.prototype, 'save')
+  render(<App />)
+  expect(await screen.findByText('Server answer')).toBeInTheDocument()
+  expect(save).not.toHaveBeenCalled()
+})
+
 it('keeps an answer saved while the initial list is loading', async () => {
   fake.account = ALICE
   serve({ chat: [() => answerStream('New answer.')] })

@@ -42,6 +42,7 @@ interface StoredChat extends ChatSummary {
 }
 
 interface StoredPendingChat extends ChatSummary {
+  ownerId?: string
   messages: Message[]
   history: ChatTurn[]
   summary?: string
@@ -343,15 +344,16 @@ export const openChat = {
   },
 }
 
-/** Keeps an in-flight or failed question in localStorage so reloading does not lose it. */
+/** Keep the open exchange until the answer and its save both finish. */
 export const pendingAnswer = {
-  get(): Conversation | null {
+  get(ownerId?: string): Conversation | null {
     const raw = readStorage(safeStorage('localStorage'), PENDING_KEY)
     if (!raw) return null
     try {
       const parsed = JSON.parse(raw) as unknown
       if (!isStoredChat(parsed)) return null
       const pending = parsed as StoredPendingChat
+      if (pending.ownerId !== ownerId) return null
       const last = pending.messages.at(-1)
       const messages: Message[] =
         last?.status === 'streaming'
@@ -372,11 +374,12 @@ export const pendingAnswer = {
       return null
     }
   },
-  save(conversation: Conversation): void {
+  save(conversation: Conversation, ownerId?: string): (() => void) | undefined {
     if (!conversation.messages.length) return
     const storage = safeStorage('localStorage')
     try {
       const snapshot: StoredPendingChat = {
+        ownerId,
         id: conversation.id,
         title: conversation.title,
         updatedAt: conversation.updatedAt > 0 ? conversation.updatedAt : Date.now(),
@@ -384,7 +387,16 @@ export const pendingAnswer = {
         history: conversation.history,
         ...(conversation.summary !== undefined ? { summary: conversation.summary } : {}),
       }
-      writeStorage(storage, PENDING_KEY, JSON.stringify(snapshot))
+      const raw = JSON.stringify(snapshot)
+      writeStorage(storage, PENDING_KEY, raw)
+      // A delayed acknowledgement must never clear a newer follow-up in the same chat.
+      return () => {
+        try {
+          if (readStorage(storage, PENDING_KEY) === raw) writeStorage(storage, PENDING_KEY, null)
+        } catch {
+          // Best effort, as for saving the snapshot.
+        }
+      }
     } catch {
       // Best-effort pending persistence.
     }
@@ -394,7 +406,7 @@ export const pendingAnswer = {
     if (!storage) return
     try {
       if (id) {
-        const current = pendingAnswer.get()
+        const current = JSON.parse(readStorage(storage, PENDING_KEY) ?? 'null')
         if (current && current.id !== id) return
       }
       writeStorage(storage, PENDING_KEY, null)

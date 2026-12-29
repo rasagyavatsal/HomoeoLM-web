@@ -240,6 +240,24 @@ it('saves pending answers and turns interrupted streaming snapshots into retryab
   expect(pendingAnswer.get()).toBeNull()
 })
 
+it('clears only the acknowledged revision for the account that saved it', () => {
+  const saved = conversation('same-id', 100)
+  const acknowledge = pendingAnswer.save(saved, 'first')
+  expect(pendingAnswer.get('first')).toEqual(saved)
+  expect(pendingAnswer.get('other')).toBeNull()
+  expect(pendingAnswer.get()).toBeNull()
+  pendingAnswer.save({
+    ...saved,
+    messages: [...saved.messages, { id: 2, role: 'user', content: 'More?' },
+      { id: 3, role: 'assistant', content: '', status: 'streaming' }],
+  }, 'first')
+  acknowledge?.()
+  expect(pendingAnswer.get('first')?.messages.at(-1)?.status).toBe('error')
+  const acknowledgeNext = pendingAnswer.save(conversation('same-id', 101), 'first')
+  acknowledgeNext?.()
+  expect(pendingAnswer.get('first')).toBeNull()
+})
+
 it('remembers the selected answer mode', () => {
   expect(answerMode.get()).toBe('fast')
   answerMode.set('deep')

@@ -8,7 +8,7 @@ import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
 import { AuthDialog, VerifyEmailDialog } from './AuthDialog.tsx'
 import { Composer, type ComposerHandle } from './Composer.tsx'
-import { type Conversation, newConversation } from './conversation.ts'
+import { type Conversation, newConversation, savedMessages } from './conversation.ts'
 import { Dialog } from './Dialog.tsx'
 import { CloseIcon, MenuIcon, NewChatIcon } from './icons.tsx'
 import {
@@ -207,7 +207,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       const pendingMerge = auth.pendingMergeToken()
       const switchedAccount = from !== null && from.uid !== session.uid
       if (switchedAccount) {
-        const pendingId = pendingAnswer.get()?.id
+        const pendingId = pendingAnswer.get(from.uid)?.id
         const remembered = openChat.get()
         if (
           from.kind === 'verified' ||
@@ -346,6 +346,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       {signedIn && (
         <Workspace
           key={workspaceKey}
+          ownerId={account?.uid}
           library={library}
           drawer={drawer}
           draft={draft}
@@ -509,6 +510,7 @@ function SignedOutHome({
 }
 
 interface WorkspaceProps {
+  ownerId?: string
   /** Where chats are saved; null while that is being worked out. */
   library: ChatLibrary | null
   drawer: boolean
@@ -528,8 +530,19 @@ interface WorkspaceProps {
   account?: ReactNode
 }
 
+/** Only a continuation of the saved conversation may replace it on a retry. */
+function extendsSavedChat(pending: Conversation, saved: Conversation | null): boolean {
+  if (!saved) return true
+  if (saved.updatedAt > pending.updatedAt || saved.messages.length >= pending.messages.length) return false
+  return saved.messages.every((message, i) => {
+    const prior = pending.messages[i]
+    return prior?.id === message.id && prior.role === message.role && prior.content === message.content
+  })
+}
+
 /** The chats in one library and the open conversation. */
 function Workspace({
+  ownerId,
   library,
   drawer,
   draft,
@@ -558,12 +571,15 @@ function Workspace({
   const removedWhileLoading = useRef<Set<string> | null>(null)
 
   // Chats answered before there is a library to save to, saved once there is one.
-  const unsaved = useRef(new Map<string, Conversation>())
+  const unsaved = useRef(new Map<string, { conversation: Conversation; acknowledge?: () => void }>())
   const save = useCallback(
     (conversation: Conversation) => {
       if (!conversation.messages.length) return
+      const acknowledge = ownerId
+        ? pendingAnswer.save({ ...conversation, messages: savedMessages(conversation.messages) }, ownerId)
+        : undefined
       if (!library) {
-        unsaved.current.set(conversation.id, conversation)
+        unsaved.current.set(conversation.id, { conversation, acknowledge })
         return
       }
       setChats((list) => [
@@ -572,11 +588,13 @@ function Workspace({
       ])
       library
         .save(conversation)
+        .then(acknowledge)
         .catch((error: unknown) => setNotice(`This chat could not be saved. ${errorMessage(error)}`))
     },
-    [library, setNotice],
+    [library, ownerId, setNotice],
   )
   const chat = useChat({
+    ownerId,
     onSettled: save,
     getToken,
     onAnswerSettled,
@@ -603,9 +621,10 @@ function Workspace({
     let active = true
     const removed = new Set<string>()
     removedWhileLoading.current = removed
-    const saving = [...unsaved.current.values()].map((conversation) =>
+    const saving = [...unsaved.current.values()].map(({ conversation, acknowledge }) =>
       library
         .save(conversation)
+        .then(acknowledge)
         .catch((error: unknown) => setNotice(`This chat could not be saved. ${errorMessage(error)}`)),
     )
     unsaved.current.clear()
@@ -631,19 +650,20 @@ function Workspace({
         },
       )
     if (reopen && opening.current === reopen) {
-      const pending = pendingAnswer.get()
+      const pending = pendingAnswer.get(ownerId)
       library
         .open(reopen.id)
         .then(
           (saved) => {
             if (!active || opening.current !== reopen || current.current.messages.length) return
-            const interrupted =
-              pending && pending.id === reopen.id && (!saved || pending.messages.length > saved.messages.length)
-                ? pending
-                : null
-            if (pending && saved && !interrupted && pending.id === saved.id) pendingAnswer.clear(saved.id)
-            const toShow = interrupted ?? saved
-            if (toShow) chat.open(toShow)
+            if (pending?.id === reopen.id && extendsSavedChat(pending, saved)) {
+              const last = pending.messages.at(-1)
+              chat.open(pending)
+              if (ownerId && last?.role === 'assistant' && last.status !== 'error') save(pending)
+              return
+            }
+            if (pending && saved && pending.id === saved.id) pendingAnswer.clear(saved.id)
+            if (saved) chat.open(saved)
           },
           () => {
             if (!active || opening.current !== reopen || current.current.messages.length) return
@@ -654,7 +674,7 @@ function Workspace({
     return () => {
       active = false
     }
-  }, [library, reopen, chat.open, setNotice])
+  }, [library, reopen, chat.open, setNotice, ownerId, save])
 
   // Restore a recently deleted chat when the toast's Undo button is clicked.
   const lastRestore = useRef(restoreSignal)
