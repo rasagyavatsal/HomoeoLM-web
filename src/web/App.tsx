@@ -1,11 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { BrandLogo } from '@/components/BrandMark'
 import type { RoutePath } from '@/lib/router'
 import {
   type AnswerRatings,
   type BillingStatus,
-  type ChatMode,
   type ChatSummary,
   type ClientConfig,
   MAX_SAVED_MESSAGES,
@@ -22,7 +20,6 @@ import {
   AccountLibrary,
   type ChatLibrary,
   LocalLibrary,
-  answerMode,
   isRatingClient,
   moveIntoAccount,
   openChat,
@@ -37,8 +34,6 @@ import { feedbackFor, feedbackId, useFeedback } from './useFeedback.ts'
 import { Welcome } from './Welcome.tsx'
 import './tokens.css'
 import './styles.css'
-
-const MODEL_NAME = 'HomoeoLM-1'
 
 type SessionKind = 'guest' | 'anonymous' | 'unverified' | 'verified'
 
@@ -400,6 +395,18 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           draft={draft}
           onDraftChange={setDraft}
           onRequireAuth={() => setAuthOpen(true)}
+          account={
+            <AccountControls
+              account={null}
+              billingEnabled={billingEnabled}
+              compact={drawer}
+              onNavigate={onNavigate}
+              onSignIn={() => setAuthOpen(true)}
+              onSignOut={signOut}
+              onResendVerification={resendVerification}
+              onDeleteAccount={deleteAccount}
+            />
+          }
         />
       )}
       {configError && (
@@ -451,27 +458,57 @@ function SignedOutHome({
   draft,
   onDraftChange,
   onRequireAuth,
+  account,
 }: {
   drawer: boolean
   draft: string
   onDraftChange: (value: string) => void
   onRequireAuth: () => void
+  account: ReactNode
 }) {
-  const [mode, setModeState] = useState<ChatMode>(() => answerMode.get())
-  const setMode = useCallback((next: ChatMode) => {
-    setModeState(next)
-    answerMode.set(next)
-  }, [])
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebarShown = drawer && sidebarOpen
+  const composer = useRef<ComposerHandle>(null)
+
+  useEffect(() => {
+    if (!sidebarShown) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [sidebarShown])
 
   return (
-    <div className="app app-public">
-      <main className="main" data-empty>
+    <div className="app app-public" data-sidebar={sidebarShown ? 'open' : undefined}>
+      <div className="sidebar-slot" inert={drawer && !sidebarOpen}>
+        <Sidebar
+          chats={[]}
+          activeId=""
+          drawer={drawer}
+          onNew={() => {
+            setSidebarOpen(false)
+            composer.current?.focus()
+          }}
+          onOpen={() => {}}
+          onDelete={() => {}}
+          onClose={() => setSidebarOpen(false)}
+          footer={account}
+        />
+      </div>
+      {sidebarShown && <div className="scrim scrim-sidebar" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+
+      <main className="main" data-empty inert={sidebarShown}>
         <MossPixels />
         <header className="topbar topbar-public">
-          <div className="topbar-brand">
-            <BrandLogo className="brand-logo" />
-            <span className="visually-hidden">HomoeoLM</span>
-          </div>
+          <button
+            type="button"
+            className="icon-button topbar-menu"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open chats"
+          >
+            <MenuIcon />
+          </button>
           <button type="button" className="button button-primary topbar-signin" onClick={onRequireAuth}>
             Sign in
           </button>
@@ -482,10 +519,9 @@ function SignedOutHome({
             <Welcome />
             <div className="empty-composer">
               <Composer
+                ref={composer}
                 draft={draft}
                 onDraftChange={onDraftChange}
-                mode={mode}
-                onModeChange={setMode}
                 compact={drawer}
                 busy={false}
                 onAsk={() => {
@@ -812,33 +848,29 @@ function Workspace({
 
       <main className="main" data-empty={isEmpty || undefined} inert={sidebarShown}>
         {isEmpty && <MossPixels />}
-        <header className="topbar">
-          <button
-            type="button"
-            className="icon-button topbar-menu"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open chats"
-          >
-            <MenuIcon />
-          </button>
-          <div className="topbar-heading">
-            <p className="topbar-title">{conversation.title || 'New chat'}</p>
-            <span className="topbar-model" aria-label={`Model: ${MODEL_NAME}`}>
-              {MODEL_NAME}
-            </span>
-          </div>
-          {drawer && !isEmpty && (
+        {drawer && (
+          <header className="topbar">
             <button
               type="button"
-              className="icon-button topbar-new"
-              onClick={startNew}
-              aria-label="New chat"
-              title="New chat"
+              className="icon-button topbar-menu"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open chats"
             >
-              <NewChatIcon />
+              <MenuIcon />
             </button>
-          )}
-        </header>
+            {!isEmpty && (
+              <button
+                type="button"
+                className="icon-button topbar-new"
+                onClick={startNew}
+                aria-label="New chat"
+                title="New chat"
+              >
+                <NewChatIcon />
+              </button>
+            )}
+          </header>
+        )}
 
         {isEmpty ? (
           <div className="scroller scroller-empty" ref={scroller}>
@@ -849,8 +881,6 @@ function Workspace({
                   ref={composer}
                   draft={draft}
                   onDraftChange={setDraft}
-                  mode={chat.mode}
-                  onModeChange={chat.setMode}
                   compact={drawer}
                   busy={chat.busy}
                   onAsk={ask}
@@ -887,8 +917,6 @@ function Workspace({
                   ref={composer}
                   draft={draft}
                   onDraftChange={setDraft}
-                  mode={chat.mode}
-                  onModeChange={chat.setMode}
                   compact={drawer}
                   busy={chat.busy}
                   onAsk={ask}

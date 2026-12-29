@@ -6,7 +6,8 @@ test.beforeEach(async ({ page, request }) => {
   await openSignedIn(page, request)
 })
 
-test('streams a HomoeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {
+test('streams a HomoeoLM-1 answer with report and copy actions', async ({ page }) => {
+  await expect(page.getByText('HomoeoLM-1')).toBeVisible()
   await ask(page, 'irritable and chilly')
 
   const reply = replies(page).last()
@@ -16,10 +17,6 @@ test('streams a HomoeoLM-1 answer in Fast and Deep modes with report and copy ac
     'href',
     /^mailto:vatsalrasagya1@gmail\.com\?/,
   )
-
-  await page.getByRole('radio', { name: 'Deep' }).click()
-  await ask(page, 'worse from motion')
-  await expect(replies(page).last()).toContainText('(deep review)')
 })
 
 test('sends on Enter and adds a line on Shift+Enter', async ({ page }) => {

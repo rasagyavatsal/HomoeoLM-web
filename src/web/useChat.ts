@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ApiError, type ChatQuestion, errorMessage, streamChat } from './api.ts'
-import type { ChatMode } from './contracts.ts'
 import { type Conversation, type Message, newConversation, titleFrom } from './conversation.ts'
-import { answerMode, pendingAnswer } from './library.ts'
+import { pendingAnswer } from './library.ts'
 
 export interface ChatControls {
   conversation: Conversation
   busy: boolean
-  mode: ChatMode
-  setMode(mode: ChatMode): void
   ask(question: string): void
   /** Ask the failed question at the end of the chat again. */
   retry(): void
@@ -37,10 +34,8 @@ export function useChat(
   const { ownerId } = options
 
   const [conversation, setConversation] = useState(newConversation)
-  const [mode, setModeState] = useState<ChatMode>(() => answerMode.get())
   // The latest chat, for request callbacks that outlive the render that started them.
   const latest = useRef(conversation)
-  const latestMode = useRef(mode)
   const request = useRef<AbortController | null>(null)
   const settled = useRef(options.onSettled)
   const getToken = useRef(options.getToken)
@@ -51,12 +46,6 @@ export function useChat(
     getToken.current = options.getToken
     onAnswerSettled.current = options.onAnswerSettled
   })
-
-  const setMode = useCallback((next: ChatMode) => {
-    latestMode.current = next
-    setModeState(next)
-    answerMode.set(next)
-  }, [])
 
   const commit = useCallback((next: Conversation) => {
     latest.current = next
@@ -159,7 +148,6 @@ export function useChat(
         message: question,
         history: start.history,
         ...(start.summary !== undefined ? { summary: start.summary } : {}),
-        ...(latestMode.current !== 'fast' ? { mode: latestMode.current } : {}),
       }
       void answer(id, payload, controller)
     },
@@ -190,5 +178,5 @@ export function useChat(
 
   const status = conversation.messages.at(-1)?.status
   const busy = status === 'streaming'
-  return { conversation, busy, mode, setMode, ask, retry, stop: halt, open }
+  return { conversation, busy, ask, retry, stop: halt, open }
 }

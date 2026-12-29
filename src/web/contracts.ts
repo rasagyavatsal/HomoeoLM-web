@@ -29,7 +29,7 @@ export const ChatRequestSchema = z
       message: text('message'),
       history: historySchema().default([]),
       summary: text('summary').optional(),
-      mode: ChatModeSchema.default('fast'),
+      mode: ChatModeSchema.default('deep'),
       // Sent by Android 3.8.0 and older for a chat saved with confirmed symptoms, and ignored.
       symptoms: z.unknown().optional(),
       diseases: z.unknown().optional(),
@@ -154,9 +154,7 @@ export interface ClientConfig {
   billingEnabled: boolean
 }
 
-export const FREE_FAST_LIMIT = 15
-export const FREE_DEEP_LIMIT = 2
-export const PRO_DEEP_LIMIT = 60
+export const FREE_QUESTION_LIMIT = 15
 export const PRO_PRICE_LABEL = '₹999 / month'
 
 export type BillingPlan = 'free' | 'pro'
@@ -173,11 +171,9 @@ export type SubscriptionStatus =
   | 'past_due'
 
 export interface UsageQuota {
-  fastUsed: number
+  used: number
   /** Null means unlimited fair-use (still guarded by rate limits). */
-  fastLimit: number | null
-  deepUsed: number
-  deepLimit: number
+  limit: number | null
   /** ISO timestamp when usage resets. */
   periodEnd: string
 }

@@ -46,16 +46,18 @@ beforeEach(() => {
 })
 
 describe('asking', () => {
-  it('warms up on composer focus, shows HomoeoLM-1 subtitle, streams answers, and sends Fast/Deep mode', async () => {
+  it('warms up on composer focus, shows HomoeoLM-1 badge in composer without topbar heading, and streams answers', async () => {
     const { asked, warmups } = serve({
       chat: [
-        () => answerStream('Fast answer about Pulsatilla.', [], 'First?'),
-        () => answerStream('Deep answer.', []),
+        () => answerStream('Answer about Pulsatilla.', [], 'First?'),
+        () => answerStream('Follow-up answer.', []),
       ],
     })
     render(<App />)
 
     expect(await screen.findByText('HomoeoLM-1')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Answer mode' })).not.toBeInTheDocument()
+    expect(document.querySelector('.topbar-heading')).toBeNull()
     expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
     expect(warmups()).toBe(0)
 
@@ -65,23 +67,18 @@ describe('asking', () => {
     await waitFor(() => expect(warmups()).toBe(1))
 
     await ask('First?')
-    expect(await screen.findByText('Fast answer about Pulsatilla.')).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('radio', { name: 'Deep' }))
-    expect(screen.getByRole('radio', { name: 'Deep' })).toHaveAttribute('aria-checked', 'true')
-    expect(localStorage.getItem('HomoeoLM.mode')).toBe('deep')
+    expect(await screen.findByText('Answer about Pulsatilla.')).toBeInTheDocument()
 
     await ask('Second?')
-    expect(await screen.findByText('Deep answer.')).toBeInTheDocument()
+    expect(await screen.findByText('Follow-up answer.')).toBeInTheDocument()
 
     expect(asked).toEqual([
       { message: 'First?', history: [] },
       {
         message: 'Second?',
-        mode: 'deep',
         history: [
           { role: 'user', content: 'First?' },
-          { role: 'assistant', content: 'Fast answer about Pulsatilla.' },
+          { role: 'assistant', content: 'Answer about Pulsatilla.' },
         ],
       },
     ])

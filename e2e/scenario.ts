@@ -25,11 +25,10 @@ export const SUMMARY_PREFIX = 'Earlier, the user asked:'
 /** HomoeoLM-1 answers name books in prose and return no passage sources. */
 export const SOURCES = [] as const
 
-export function answerTo(question: string, previousQuestion: string | undefined, mode: 'fast' | 'deep' = 'fast'): string {
+export function answerTo(question: string, previousQuestion: string | undefined, _mode: 'fast' | 'deep' = 'deep'): string {
   const lead = previousQuestion ? `Following on from “${previousQuestion}”, the books` : 'The books'
-  const modeNote = mode === 'deep' ? ' (deep review)' : ''
   const answer =
-    `${lead}${modeNote} answer “${question}”: Kent's Repertory lists irritability under Nux vomica, ` +
+    `${lead} answer “${question}”: Kent's Repertory lists irritability under Nux vomica, ` +
     "and Boericke's Materia Medica notes Bryonia is worse from every motion."
   return question.includes(SLOW) ? `${answer} ${"Kent's Repertory goes on at length. ".repeat(40)}` : answer
 }

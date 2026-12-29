@@ -3,7 +3,6 @@
 import type {
   AnswerRatings,
   ChatList,
-  ChatMode,
   ChatRatings,
   ChatSummary,
   ChatTurn,
@@ -33,7 +32,6 @@ export const MAX_LOCAL_CHATS = 50
 const LIBRARY_KEY = 'HomoeoLM.library.v1'
 const OPEN_CHAT_KEY = 'HomoeoLM.openChat'
 const PENDING_KEY = 'HomoeoLM.pending.v1'
-const MODE_KEY = 'HomoeoLM.mode'
 
 interface StoredChat extends ChatSummary {
   messages: SavedMessage[]
@@ -410,21 +408,6 @@ export const pendingAnswer = {
         if (current && current.id !== id) return
       }
       writeStorage(storage, PENDING_KEY, null)
-    } catch {
-      // Ignore storage failures.
-    }
-  },
-}
-
-/** The selected HomoeoLM-1 answer mode (`fast` or `deep`). */
-export const answerMode = {
-  get(): ChatMode {
-    return readStorage(safeStorage('localStorage'), MODE_KEY) === 'deep' ? 'deep' : 'fast'
-  },
-  set(mode: ChatMode): void {
-    const storage = safeStorage('localStorage')
-    try {
-      writeStorage(storage, MODE_KEY, mode === 'fast' ? null : mode)
     } catch {
       // Ignore storage failures.
     }

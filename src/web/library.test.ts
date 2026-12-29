@@ -6,7 +6,6 @@ import {
   LocalLibrary,
   MAX_LOCAL_CHATS,
   UnverifiedLibrary,
-  answerMode,
   openChat,
   pendingAnswer,
 } from './library.ts'
@@ -256,15 +255,6 @@ it('clears only the acknowledged revision for the account that saved it', () => 
   const acknowledgeNext = pendingAnswer.save(conversation('same-id', 101), 'first')
   acknowledgeNext?.()
   expect(pendingAnswer.get('first')).toBeNull()
-})
-
-it('remembers the selected answer mode', () => {
-  expect(answerMode.get()).toBe('fast')
-  answerMode.set('deep')
-  expect(answerMode.get()).toBe('deep')
-  answerMode.set('fast')
-  expect(answerMode.get()).toBe('fast')
-  expect(localStorage.getItem('HomoeoLM.mode')).toBeNull()
 })
 
 it('groups chats by age', () => {

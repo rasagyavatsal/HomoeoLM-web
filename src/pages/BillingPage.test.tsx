@@ -84,7 +84,7 @@ describe('BillingPage', () => {
       cancelAtPeriodEnd: false,
       currentPeriodStart: null,
       currentPeriodEnd: null,
-      usage: { fastUsed: 1, fastLimit: 15, deepUsed: 0, deepLimit: 2, periodEnd: '2027-01-01T00:00:00.000Z' },
+      usage: { used: 1, limit: 15, periodEnd: '2027-01-01T00:00:00.000Z' },
       priceLabel: '₹999 / month',
       canManage: false,
     })

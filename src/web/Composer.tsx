@@ -1,16 +1,11 @@
 import { type FormEvent, type KeyboardEvent, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 
-import type { ChatMode } from './contracts.ts'
-import { ArrowUpIcon, CheckIcon, StopIcon } from './icons.tsx'
+import { ArrowUpIcon, StopIcon } from './icons.tsx'
 
 // The server's limit on one question.
 export const MAX_QUESTION_CHARS = 4_000
 export const COUNTER_FROM = MAX_QUESTION_CHARS - 500
-
-const MODES: { value: ChatMode; label: string }[] = [
-  { value: 'fast', label: 'Fast' },
-  { value: 'deep', label: 'Deep' },
-]
+const MODEL_NAME = 'HomoeoLM-1'
 
 export interface ComposerHandle {
   focus(): void
@@ -19,8 +14,6 @@ export interface ComposerHandle {
 interface ComposerProps {
   draft: string
   onDraftChange: (value: string) => void
-  mode: ChatMode
-  onModeChange: (mode: ChatMode) => void
   compact?: boolean
   busy: boolean
   /** Return `false` to keep the draft in the composer (for example when prompting to sign in). */
@@ -30,12 +23,10 @@ interface ComposerProps {
   ref?: Ref<ComposerHandle>
 }
 
-/** The question box: Enter sends, Shift+Enter adds a line, with the HomoeoLM-1 Fast/Deep toggle. */
+/** The question box: Enter sends, Shift+Enter adds a line. */
 export function Composer({
   draft,
   onDraftChange,
-  mode,
-  onModeChange,
   compact = false,
   busy,
   onAsk,
@@ -99,28 +90,9 @@ export function Composer({
         </span>
       )}
       <div className="composer-bar">
-        <div className="mode-toggle" role="radiogroup" aria-label="Answer mode">
-          {MODES.map((option) => {
-            const checked = mode === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                className="mode-option"
-                data-selected={checked || undefined}
-                disabled={busy}
-                onClick={() => {
-                  if (!checked) onModeChange(option.value)
-                }}
-              >
-                {checked && <CheckIcon />}
-                <span>{option.label}</span>
-              </button>
-            )
-          })}
-        </div>
+        <span className="composer-model" aria-label={`Model: ${MODEL_NAME}`}>
+          {MODEL_NAME}
+        </span>
         <div className="composer-actions">
           {busy ? (
             <button type="button" className="send-button send-button-stop" onClick={onStop} aria-label="Stop answering">

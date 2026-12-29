@@ -116,20 +116,17 @@ export function AccountControls({
 
 function PlanSummary({ billing }: { billing: BillingStatus }) {
   const planName = billing.plan === 'pro' ? 'Pro' : 'Free'
-  const fastText =
-    billing.usage.fastLimit === null
-      ? 'Fast: Unlimited'
-      : `Fast: ${billing.usage.fastUsed} / ${billing.usage.fastLimit}`
-  const deepText = `Deep: ${billing.usage.deepUsed} / ${billing.usage.deepLimit}`
+  const usageText =
+    billing.usage.limit === null
+      ? 'Unlimited (fair-use)'
+      : `${billing.usage.used} / ${billing.usage.limit} questions`
 
   return (
     <div className="account-plan">
       <p className="account-plan-title" data-pro={billing.plan === 'pro' || undefined}>
         {planName} plan
       </p>
-      <p className="account-plan-usage">
-        {fastText} · {deepText}
-      </p>
+      <p className="account-plan-usage">{usageText}</p>
       {billing.cancelAtPeriodEnd && billing.currentPeriodEnd && (
         <p className="account-plan-meta">Ends {formatDate(billing.currentPeriodEnd)}</p>
       )}

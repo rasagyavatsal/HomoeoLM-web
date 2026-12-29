@@ -345,8 +345,8 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               Try HomoeoLM on reference questions each month.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-text-subtle)]">
-              <li>15 Fast questions per month</li>
-              <li>2 Deep multi-book analyses per month</li>
+              <li>15 questions per month</li>
+              <li>Full multi-book analysis across all five classical texts</li>
               <li>Synced chat history across devices</li>
             </ul>
           </div>
@@ -364,8 +364,8 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               Built for everyday reference across all five classical homoeopathic texts.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-accent-text)]">
-              <li>Unlimited Fast questions (fair-use)</li>
-              <li>60 Deep multi-book analyses per billing cycle</li>
+              <li>Unlimited questions (fair-use)</li>
+              <li>Full multi-book analysis across all five classical texts</li>
               <li>Cancel anytime; access continues through the paid period</li>
             </ul>
           </div>
@@ -546,7 +546,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                 </p>
               ) : status ? (
                 <>
-                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:grid-cols-2">
                     <div>
                       <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Current plan</p>
                       <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
@@ -559,17 +559,11 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                       )}
                     </div>
                     <div>
-                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Fast questions</p>
+                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Monthly questions</p>
                       <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
-                        {status.usage.fastLimit === null
+                        {status.usage.limit === null
                           ? 'Unlimited'
-                          : `${status.usage.fastUsed} / ${status.usage.fastLimit}`}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Deep analyses</p>
-                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
-                        {status.usage.deepUsed} / {status.usage.deepLimit}
+                          : `${status.usage.used} / ${status.usage.limit}`}
                       </p>
                       <p className="mt-1 text-[12.5px] text-[var(--hr-text-muted)]">
                         Resets {formatDate(status.usage.periodEnd)}

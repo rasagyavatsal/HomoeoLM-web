@@ -104,7 +104,7 @@ function serve({ chat = [] as (() => Response)[], billingEnabled = false } = {})
         cancelAtPeriodEnd: false,
         currentPeriodStart: null,
         currentPeriodEnd: null,
-        usage: { fastUsed: 3, fastLimit: 15, deepUsed: 1, deepLimit: 2, periodEnd: '2027-01-01T00:00:00.000Z' },
+        usage: { used: 3, limit: 15, periodEnd: '2027-01-01T00:00:00.000Z' },
         priceLabel: '₹999 / month',
         canManage: false,
       })
@@ -203,6 +203,8 @@ it('shows the open homepage when signed out, prompts to sign in on submit while 
   const composer = await screen.findByRole('textbox', { name: 'Your question' })
   expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Historical reference only' })).not.toBeInTheDocument()
+  expect(screen.getByRole('navigation', { name: 'Chats' })).toBeInTheDocument()
+  expect(screen.getByText('Your chats will appear here.')).toBeInTheDocument()
   expect(document.querySelector('.welcome-emblem')).toBeNull()
   expect(document.querySelector('.home-footer')).toBeNull()
 
@@ -391,7 +393,7 @@ it('shows plan usage and billing links when billing is enabled', async () => {
 
   await userEvent.click(await screen.findByRole('button', { name: 'alice@example.com' }))
   expect(await screen.findByText('Free plan')).toBeInTheDocument()
-  expect(screen.getByText('Fast: 3 / 15 · Deep: 1 / 2')).toBeInTheDocument()
+  expect(screen.getByText('3 / 15 questions')).toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Plans & billing' })).toHaveAttribute('href', '/billing')
   expect(screen.getByRole('menu').querySelectorAll('a[href="/billing"]')).toHaveLength(1)
 })
@@ -580,7 +582,8 @@ it('signs out back to the signed-out homepage without leaving private chats visi
 
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.queryByText('Private answer.')).not.toBeInTheDocument()
-  expect(screen.queryByRole('navigation', { name: 'Chats' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Private?' })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('navigation', { name: 'Chats' })).getByText('Your chats will appear here.')).toBeInTheDocument()
   expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('')
 })
 
