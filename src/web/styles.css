@@ -1606,6 +1606,11 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Manrope has no italic face; add slight italic correction so synthetic oblique never crowds the next word. */
+.hr-chat .prose em {
+  padding-right: 0.08em;
+}
+
 .hr-chat .prose a {
   color: var(--color-accent-text);
   text-decoration: underline;

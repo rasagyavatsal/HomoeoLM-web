@@ -152,6 +152,11 @@ test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, no Android Play 
   assert.doesNotMatch(accountSrc, /play\.google\.com|Get the Android app/)
 })
 
+test('chat prose includes italic correction for synthetic Manrope oblique', () => {
+  const chatCss = fs.readFileSync(path.join(rootDir, 'src', 'web', 'styles.css'), 'utf8')
+  assert.match(chatCss, /\.hr-chat\s+\.prose\s+em\s*\{[^}]*padding-right:/)
+})
+
 test('public copy and metadata stay positioned as an educational book reference tool', () => {
   const indexHtml = readDist('index.html')
   assert.match(indexHtml, /classical homoeopathic materia medica and repertories/)
