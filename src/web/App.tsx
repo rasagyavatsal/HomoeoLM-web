@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { BrandLogo } from '@/components/BrandMark'
 import type { RoutePath } from '@/lib/router'
@@ -400,7 +400,6 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           draft={draft}
           onDraftChange={setDraft}
           onRequireAuth={() => setAuthOpen(true)}
-          onNavigate={onNavigate}
         />
       )}
       {configError && (
@@ -452,13 +451,11 @@ function SignedOutHome({
   draft,
   onDraftChange,
   onRequireAuth,
-  onNavigate,
 }: {
   drawer: boolean
   draft: string
   onDraftChange: (value: string) => void
   onRequireAuth: () => void
-  onNavigate?: ((to: RoutePath) => void) | undefined
 }) {
   const [mode, setModeState] = useState<ChatMode>(() => answerMode.get())
   const setMode = useCallback((next: ChatMode) => {
@@ -466,15 +463,10 @@ function SignedOutHome({
     answerMode.set(next)
   }, [])
 
-  const handleLink = (to: RoutePath) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
-    event.preventDefault()
-    onNavigate(to)
-  }
-
   return (
     <div className="app app-public">
       <main className="main" data-empty>
+        <MossPixels />
         <header className="topbar topbar-public">
           <div className="topbar-brand">
             <BrandLogo className="brand-logo" />
@@ -486,7 +478,6 @@ function SignedOutHome({
         </header>
 
         <div className="scroller scroller-empty">
-          <MossPixels />
           <div className="reading empty-hero">
             <Welcome />
             <div className="empty-composer">
@@ -505,23 +496,6 @@ function SignedOutHome({
               />
             </div>
           </div>
-          <footer className="home-footer">
-            <p className="home-footer-note">
-              HomoeoLM is an educational AI reference tool built on classical homoeopathic materia medica and
-              repertories. Historical reference only; not medical advice.
-            </p>
-            <nav className="home-footer-links" aria-label="Footer links">
-              <a href="/billing" onClick={handleLink('/billing')}>
-                Plans &amp; Billing
-              </a>
-              <a href="/privacy" onClick={handleLink('/privacy')}>
-                Privacy Policy
-              </a>
-              <a href="/terms" onClick={handleLink('/terms')}>
-                Terms of Use
-              </a>
-            </nav>
-          </footer>
         </div>
       </main>
     </div>
@@ -837,6 +811,7 @@ function Workspace({
       {sidebarShown && <div className="scrim scrim-sidebar" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
       <main className="main" data-empty={isEmpty || undefined} inert={sidebarShown}>
+        {isEmpty && <MossPixels />}
         <header className="topbar">
           <button
             type="button"
@@ -867,7 +842,6 @@ function Workspace({
 
         {isEmpty ? (
           <div className="scroller scroller-empty" ref={scroller}>
-            <MossPixels />
             <div className="reading empty-hero">
               <Welcome key={conversation.id} name={userName} />
               <div ref={composerArea} className="empty-composer">

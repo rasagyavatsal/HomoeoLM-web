@@ -203,9 +203,8 @@ it('shows the open homepage when signed out, prompts to sign in on submit while 
   const composer = await screen.findByRole('textbox', { name: 'Your question' })
   expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Historical reference only' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
-  expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
-  expect(screen.getByRole('link', { name: 'Plans & Billing' })).toHaveAttribute('href', '/billing')
+  expect(document.querySelector('.welcome-emblem')).toBeNull()
+  expect(document.querySelector('.home-footer')).toBeNull()
 
   // Entering a prompt opens a dismissible sign-in dialog without sending /api/chat or clearing the draft.
   await userEvent.type(composer, 'Pulsatilla keynotes?{Enter}')

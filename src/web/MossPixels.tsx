@@ -30,22 +30,10 @@ export interface HeroLayout {
   composer: { cx: number; cy: number; hw: number; hh: number; radius: number } | null
   anchorX: number
   anchorY: number
-  footerTop: number | null
 }
 
 function clamp01(value: number): number {
   return value <= 0 ? 0 : value >= 1 ? 1 : value
-}
-
-export function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp01((x - edge0) / (edge1 - edge0))
-  return t * t * (3 - 2 * t)
-}
-
-/** Smooth minimum for joining the greeting and composer silhouettes into one organic framing halo. */
-function smin(a: number, b: number, k: number): number {
-  const h = Math.max(k - Math.abs(a - b), 0) / k
-  return Math.min(a, b) - h * h * k * 0.25
 }
 
 /** Exact signed distance to an axis-aligned rounded rectangle (negative inside, positive outside). */
@@ -97,65 +85,25 @@ export function colorBucketForValue(value: number): number {
 }
 
 /**
- * Computes the spatial framing envelope [0, 1] around the greeting and chat bar:
- * - smoothly clears an organic elliptical sanctuary behind the greeting emblem and headline
- * - wraps closely around the rounded composer with a soft perimeter feather
- * - frames the hero in a generous living aura that dissolves cleanly into #000000 toward edges & footer.
+ * Computes the spatial intensity envelope [0, 1] across the full empty-chat canvas:
+ * - fills the entire space edge-to-edge without outer vignette, edge, or footer cutoffs
+ * - skips dots tucked strictly inside the opaque composer surface for rendering efficiency.
  */
 export function computeHeroEnvelope(
   x: number,
   y: number,
-  width: number,
-  height: number,
+  _width: number,
+  _height: number,
   layout: HeroLayout,
 ): number {
-  let dWelcome = Number.POSITIVE_INFINITY
-  let dComposer = Number.POSITIVE_INFINITY
-
-  if (layout.welcome) {
-    const w = layout.welcome
-    // Generous corner radius turns the greeting clearance into a soft organic pill instead of a sharp box.
-    dWelcome = sdRoundedBox(x, y, w.cx, w.cy, w.hw + 14, w.hh + 10, Math.min(w.hw + 14, w.hh + 10, 64))
-  }
-
   if (layout.composer) {
     const c = layout.composer
-    dComposer = sdRoundedBox(x, y, c.cx, c.cy, c.hw, c.hh, c.radius)
+    const dComposer = sdRoundedBox(x, y, c.cx, c.cy, c.hw, c.hh, c.radius)
     // Composer has an opaque surface on z-index 1; skip dots tucked inside it.
-    if (dComposer < -4) return 0
+    if (dComposer < -2) return 0
   }
 
-  // Fallback silhouette when DOM measurements are unavailable.
-  if (!layout.welcome && !layout.composer) {
-    const fallbackHw = Math.min(width * 0.34, 340)
-    const fallbackHh = Math.min(height * 0.16, 110)
-    dWelcome = sdRoundedBox(x, y, layout.anchorX, layout.anchorY, fallbackHw, fallbackHh, 64)
-  }
-
-  const welcomeClear = layout.welcome ? smoothstep(-2, 62, dWelcome) : smoothstep(-4, 58, dWelcome)
-  const composerClear = layout.composer ? smoothstep(-2, 34, dComposer) : 1
-  const innerClear = welcomeClear * composerClear
-  if (innerClear <= 0.005) return 0
-
-  const dHero =
-    layout.welcome && layout.composer ? smin(dWelcome, dComposer, 44) : Math.min(dWelcome, dComposer)
-
-  // Living halftone halo concentrated around the greeting & chat bar, dissolving gracefully toward far corners.
-  const outerStart = width < 640 ? 96 : 132
-  const outerReach = width < 640 ? Math.max(240, height * 0.42) : Math.max(300, Math.min(width, height) * 0.48)
-  const haloWeight = 1 - smoothstep(outerStart, outerReach, dHero) * 0.86
-
-  // Wide organic edge feather so waves dissolve naturally into pure black before hitting topbar/sidebar/viewport borders.
-  const edgePadX = width < 640 ? 44 : 88
-  const edgePadY = width < 640 ? 72 : 96
-  const edgeX = smoothstep(8, edgePadX, Math.min(x, width - x))
-  const edgeY = smoothstep(8, edgePadY, Math.min(y, height - y))
-  const edgeFade = edgeX * edgeY
-
-  const footerFade =
-    layout.footerTop !== null ? smoothstep(layout.footerTop - 4, layout.footerTop - 96, y) : 1
-
-  return innerClear * haloWeight * edgeFade * footerFade
+  return 1
 }
 
 function measureHeroLayout(container: HTMLElement, width: number, height: number): HeroLayout {
@@ -163,7 +111,6 @@ function measureHeroLayout(container: HTMLElement, width: number, height: number
   const parent = container.parentElement
   const welcomeEl = parent?.querySelector<HTMLElement>('.welcome') ?? null
   const composerEl = parent?.querySelector<HTMLElement>('.empty-composer .composer') ?? null
-  const footerEl = parent?.querySelector<HTMLElement>('.home-footer') ?? null
 
   const toLocalBox = (el: HTMLElement | null) => {
     if (!el) return null
@@ -181,12 +128,6 @@ function measureHeroLayout(container: HTMLElement, width: number, height: number
   const composerBox = toLocalBox(composerEl)
   const composer = composerBox ? { ...composerBox, radius: 22 } : null
 
-  let footerTop: number | null = null
-  if (footerEl) {
-    const fRect = footerEl.getBoundingClientRect()
-    if (fRect.height > 0) footerTop = fRect.top - baseRect.top
-  }
-
   let anchorX = width * 0.5
   let anchorY = height * 0.5
   if (welcome && composer) {
@@ -200,7 +141,7 @@ function measureHeroLayout(container: HTMLElement, width: number, height: number
     anchorY = welcome.cy
   }
 
-  return { welcome, composer, anchorX, anchorY, footerTop }
+  return { welcome, composer, anchorX, anchorY }
 }
 
 /**
@@ -233,7 +174,6 @@ export const MossPixels = memo(function MossPixels() {
       composer: null,
       anchorX: 0,
       anchorY: 0,
-      footerTop: null,
     }
 
     // Pre-allocated bucket buffers (x, y, r triplets) to keep rendering allocation-free.
@@ -283,21 +223,21 @@ export const MossPixels = memo(function MossPixels() {
       const minRadius = step * 0.085
       const maxRadius = step * 0.415
 
-      const cols = Math.ceil(width / step) + 2
-      const rows = Math.ceil(height / step) + 2
+      const cols = Math.ceil(width / step) + 4
+      const rows = Math.ceil(height / step) + 4
       ensureBucketCapacity(cols * rows)
       bucketLengths.fill(0)
 
-      const startX = ((layout.anchorX % step) + step) % step
-      const startY = ((layout.anchorY % step) + step) % step
+      const startX = ((layout.anchorX % step) + step) % step - step
+      const startY = ((layout.anchorY % step) + step) % step - step
       const theta =
         (((elapsedSeconds % MOSS_LOOP_SECONDS) + MOSS_LOOP_SECONDS) % MOSS_LOOP_SECONDS) * (TAU / MOSS_LOOP_SECONDS)
 
       const usePointer = pointer.strength > 0.004
       const ptrRadiusSq = POINTER_RADIUS * POINTER_RADIUS
 
-      for (let y = startY; y < height; y += step) {
-        for (let x = startX; x < width; x += step) {
+      for (let y = startY; y <= height + step; y += step) {
+        for (let x = startX; x <= width + step; x += step) {
           const envelope = computeHeroEnvelope(x, y, width, height, layout)
           if (envelope <= 0.01) continue
 
@@ -408,6 +348,7 @@ export const MossPixels = memo(function MossPixels() {
 
     const parent = container.parentElement
     const heroEl = parent?.querySelector<HTMLElement>('.empty-hero') ?? null
+    const scrollerEl = parent?.querySelector<HTMLElement>('.scroller-empty') ?? parent
 
     const observer = new ResizeObserver(() => {
       layoutDirty = true
@@ -422,7 +363,7 @@ export const MossPixels = memo(function MossPixels() {
       layoutDirty = true
       if (reducedMotion && syncGeometry()) drawFrame(elapsed)
     }
-    parent?.addEventListener('scroll', onScroll, { passive: true })
+    scrollerEl?.addEventListener('scroll', onScroll, { passive: true })
 
     const onPointerMove = (event: PointerEvent) => {
       if (reducedMotion || event.pointerType !== 'mouse') return
@@ -479,7 +420,7 @@ export const MossPixels = memo(function MossPixels() {
     return () => {
       stopLoop()
       observer.disconnect()
-      parent?.removeEventListener('scroll', onScroll)
+      scrollerEl?.removeEventListener('scroll', onScroll)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('blur', onPointerLeave)
       document.removeEventListener('pointerleave', onPointerLeave)

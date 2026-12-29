@@ -73,26 +73,25 @@ describe('MossPixels math', () => {
     expect(colorBucketForValue(0.98)).toBe(MOSS_PALETTE.length - 1)
   })
 
-  it('clears the greeting and composer interiors while framing their perimeter', () => {
+  it('covers the entire space edge-to-edge while skipping dots inside the opaque composer', () => {
     const layout: HeroLayout = {
-      welcome: { cx: 500, cy: 320, hw: 130, hh: 55 },
+      welcome: { cx: 500, cy: 320, hw: 130, hh: 30 },
       composer: { cx: 500, cy: 460, hw: 340, hh: 56, radius: 22 },
       anchorX: 500,
       anchorY: 390,
-      footerTop: 720,
     }
 
-    // Inside greeting and composer stay clear for text legibility.
-    expect(computeHeroEnvelope(500, 320, 1000, 780, layout)).toBe(0)
+    // Opaque composer interior is skipped for rendering efficiency.
     expect(computeHeroEnvelope(500, 460, 1000, 780, layout)).toBe(0)
     expect(sdRoundedBox(500, 460, 500, 460, 340, 56, 22)).toBeLessThan(0)
 
-    // Framing ring above the greeting and below the composer gets strong intensity.
-    expect(computeHeroEnvelope(500, 185, 1000, 780, layout)).toBeGreaterThan(0.7)
-    expect(computeHeroEnvelope(500, 580, 1000, 780, layout)).toBeGreaterThan(0.7)
-
-    // Public footer area at the bottom fades cleanly out.
-    expect(computeHeroEnvelope(500, 735, 1000, 780, layout)).toBe(0)
+    // Full canvas coverage: corners, edges, behind greeting, and bottom stay unclipped at 1.
+    expect(computeHeroEnvelope(0, 0, 1000, 780, layout)).toBe(1)
+    expect(computeHeroEnvelope(999, 779, 1000, 780, layout)).toBe(1)
+    expect(computeHeroEnvelope(500, 320, 1000, 780, layout)).toBe(1)
+    expect(computeHeroEnvelope(500, 185, 1000, 780, layout)).toBe(1)
+    expect(computeHeroEnvelope(500, 580, 1000, 780, layout)).toBe(1)
+    expect(computeHeroEnvelope(500, 735, 1000, 780, layout)).toBe(1)
   })
 })
 
