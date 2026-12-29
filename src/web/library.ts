@@ -108,15 +108,13 @@ export class LocalLibrary implements ChatLibrary {
     for (let kept = chats; ; kept = kept.slice(0, -1)) {
       try {
         this.#storage.setItem(LIBRARY_KEY, JSON.stringify(kept))
-        // Nothing fit but an empty list: the new chat alone is too large.
-        if (chats.length && !kept.length) break
         return
       } catch (error) {
-        // Over quota: try again without the oldest chat.
-        if (!kept.length) throw error
+        if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError' || !kept.length) throw error
+        // A failed write leaves the old library intact. Never replace it with an empty list.
+        if (kept.length === 1) throw new ShownError('This chat is too long to save in this browser.')
       }
     }
-    throw new ShownError('This chat is too long to save in this browser.')
   }
 }
 

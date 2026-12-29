@@ -82,6 +82,31 @@ describe('LocalLibrary', () => {
 
     expect((await library.list()).map((chat) => chat.id)).toEqual(['new'])
   })
+
+  it('preserves existing conversations when even the new chat alone exceeds the quota', async () => {
+    const library = new LocalLibrary()
+    await library.save(conversation('old', 1))
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (value.includes('oversized')) throw new DOMException('Full', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    })
+
+    await expect(library.save(conversation('oversized', 2))).rejects.toThrow('too long')
+    expect(await library.open('old')).toEqual(conversation('old', 1))
+    await library.remove('old')
+    expect(await library.list()).toEqual([])
+  })
+
+  it('does not evict chats to retry a write that failed for another reason', async () => {
+    const library = new LocalLibrary()
+    await library.save(conversation('old', 1))
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    await expect(library.save(conversation('new', 2))).rejects.toThrow('Blocked')
+    expect(await library.open('old')).toEqual(conversation('old', 1))
+  })
 })
 
 describe('AccountLibrary', () => {
