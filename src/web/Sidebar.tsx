@@ -72,7 +72,7 @@ export function Sidebar({
               variant="ghost"
               onClick={onNew}
               aria-label="HomoeoLM"
-              className="h-auto rounded-md px-0 py-1 text-foreground hover:bg-transparent hover:opacity-90 dark:hover:bg-transparent"
+              className="h-auto rounded-md px-0 py-1 text-foreground hover:bg-transparent hover:opacity-90 dark:hover:bg-transparent [&_svg:not([class*='size-'])]:size-auto"
             >
               <BrandLogo className="block h-[1.45rem] w-auto" />
             </Button>

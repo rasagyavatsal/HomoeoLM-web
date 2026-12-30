@@ -537,10 +537,16 @@ function SignedOutHome({
   const skipDrawerRestore = useRef(false)
 
   useEffect(() => {
-    let raf = 0
+    let raf1 = 0
+    let raf2 = 0
     if (sidebarShown && !wasSidebarShown.current) {
-      raf = requestAnimationFrame(() => {
-        drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          const btn = drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')
+          if (!btn) return
+          void btn.offsetHeight
+          btn.focus()
+        })
       })
     } else if (!sidebarShown && wasSidebarShown.current) {
       if (skipDrawerRestore.current) {
@@ -551,7 +557,8 @@ function SignedOutHome({
     }
     wasSidebarShown.current = sidebarShown
     return () => {
-      if (raf) cancelAnimationFrame(raf)
+      if (raf1) cancelAnimationFrame(raf1)
+      if (raf2) cancelAnimationFrame(raf2)
     }
   }, [sidebarShown, drawer])
 
@@ -955,10 +962,16 @@ function Workspace({
   const sidebarShown = sidebarOpen && drawer
 
   useEffect(() => {
-    let raf = 0
+    let raf1 = 0
+    let raf2 = 0
     if (sidebarShown && !wasSidebarShown.current) {
-      raf = requestAnimationFrame(() => {
-        drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          const btn = drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')
+          if (!btn) return
+          void btn.offsetHeight
+          btn.focus()
+        })
       })
     } else if (!sidebarShown && wasSidebarShown.current) {
       if (skipDrawerRestore.current) {
@@ -969,7 +982,8 @@ function Workspace({
     }
     wasSidebarShown.current = sidebarShown
     return () => {
-      if (raf) cancelAnimationFrame(raf)
+      if (raf1) cancelAnimationFrame(raf1)
+      if (raf2) cancelAnimationFrame(raf2)
     }
   }, [sidebarShown, drawer])
 

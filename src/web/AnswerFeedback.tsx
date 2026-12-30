@@ -126,7 +126,7 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
   }
 
   return (
-    <div ref={root}>
+    <div ref={root} className="scroll-mb-3">
       <div className="flex items-center gap-2">
         <RatingButtons
           rating={rating}
