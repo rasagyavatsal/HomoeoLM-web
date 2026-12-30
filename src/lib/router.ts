@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export type RoutePath = '/' | '/billing' | '/privacy' | '/terms'
 
@@ -36,15 +36,23 @@ const ROUTE_META: Record<RoutePath, { title: string; description: string; canoni
 
 export function useRoute() {
   const [route, setRoute] = useState<RoutePath>(() => normalizeRoute(window.location.pathname))
+  const firstRender = useRef(true)
 
   useEffect(() => {
     const onPopState = () => {
       setRoute(normalizeRoute(window.location.pathname))
-      window.scrollTo({ top: 0, behavior: 'auto' })
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
+
+  useLayoutEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [route])
 
   useEffect(() => {
     const meta = ROUTE_META[route]
@@ -68,7 +76,6 @@ export function useRoute() {
     }
     window.history.pushState({}, '', to)
     setRoute(to)
-    window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
 
   return { route, navigate }

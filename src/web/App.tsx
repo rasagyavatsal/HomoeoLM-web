@@ -502,10 +502,10 @@ function SidebarSlot({
         'flex shrink-0',
         drawer
           ? cn(
-              'fixed inset-y-0 left-0 z-30 w-[min(17.5rem,calc(100vw-3rem))]',
+              'fixed inset-y-0 left-0 z-30 w-[min(17.5rem,calc(100vw-3rem))] transition-[transform,opacity]',
               open
-                ? 'visible translate-x-0 shadow-2xl transition-transform duration-300 ease-[var(--ease-standard)]'
-                : 'invisible -translate-x-full transition-[transform,visibility] duration-200 ease-[var(--ease-exit)]',
+                ? 'translate-x-0 opacity-100 shadow-2xl duration-300 ease-[var(--ease-standard)]'
+                : 'pointer-events-none -translate-x-full opacity-0 duration-200 ease-[var(--ease-exit)]',
             )
           : 'w-[17.5rem]',
       )}

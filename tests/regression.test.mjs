@@ -127,9 +127,10 @@ test('dark-only black palette meets WCAG AA 4.5:1 contrast, stays neutral, and p
   assert.match(sidebarSrc, /peer-data-\[size=default\]\/menu-button:top-1\/2/)
   assert.match(sidebarSrc, /group-has-data-\[sidebar=menu-action\]\/menu-item:pr-10/)
   assert.match(sidebarSrc, /\[&::-webkit-search-cancel-button\]:hidden/)
-  assert.match(sidebarSrc, /\[&_svg:not\(\[class\*='size-'\]\)\]:size-auto/)
+  assert.match(sidebarSrc, /\[&_svg:not\(\[class\*='size-'\]\)\]:h-\[1\.45rem\]/)
   const dialogSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'Dialog.tsx'), 'utf8')
   assert.match(dialogSrc, /aria-modal="true"/)
+  assert.match(dialogSrc, /flex min-w-0 flex-col gap-4/)
   const appSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'App.tsx'), 'utf8')
   assert.match(appSrc, /enableShortcut=\{false\}/)
   assert.match(appSrc, /persistCookie=\{false\}/)
@@ -148,6 +149,7 @@ test('router collapses repeated slashes and syncs Open Graph meta tags on SPA na
   assert.match(src, /meta\[property="og:title"\]/)
   assert.match(src, /meta\[property="og:description"\]/)
   assert.match(src, /meta\[property="og:url"\]/)
+  assert.match(src, /behavior:\s*'instant'/)
 })
 
 test('404.html and index.html use pure black theme-color and favicon and firebase.json sets baseline security headers', () => {

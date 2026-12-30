@@ -56,7 +56,7 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
             'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[min(25rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-border bg-popover p-6 text-sm text-popover-foreground shadow-2xl duration-200 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
           )}
         >
-          <DialogHeader className={cn('text-left', onClose && 'pr-8')}>
+          <DialogHeader className={cn('min-w-0 text-left', onClose && 'pr-8')}>
             <DialogTitle className="font-heading text-[1.375rem] leading-tight font-semibold tracking-[-0.015em] text-foreground">
               {title}
             </DialogTitle>
@@ -83,7 +83,7 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
             </DialogPrimitive.Close>
           )}
 
-          <div className="flex flex-col gap-4 [&_a:not([data-slot=button]):not([role=menuitem])]:text-primary [&_a:not([data-slot=button]):not([role=menuitem])]:underline [&_a:not([data-slot=button]):not([role=menuitem])]:underline-offset-2">
+          <div className="flex min-w-0 flex-col gap-4 [&_a:not([data-slot=button]):not([role=menuitem])]:text-primary [&_a:not([data-slot=button]):not([role=menuitem])]:underline [&_a:not([data-slot=button]):not([role=menuitem])]:underline-offset-2">
             {children}
           </div>
         </DialogPrimitive.Content>
