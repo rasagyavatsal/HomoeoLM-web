@@ -203,12 +203,17 @@
 }
 
 @media (forced-colors: active) {
-  button,
-  [role="button"],
-  [data-slot="button"],
+  button:not([data-variant="link"]),
+  [role="button"]:not([data-variant="link"]),
+  [data-slot="button"]:not([data-variant="link"]),
   [data-slot="badge"],
   [data-slot="toggle"] {
     border: 1px solid ButtonText;
+  }
+
+  [data-slot="button"][data-variant="link"] {
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 }
 
@@ -279,13 +284,61 @@ body {
     --moss-text-subtle: #595959;
     --moss-border: #d4d4d4;
     --moss-border-strong: #a3a3a3;
+    --moss-hover: #f0f0f0;
+    --moss-selected: #e8e8e8;
     --moss-primary: #2c5e1a;
+    --moss-primary-hover: #214a12;
+    --moss-primary-soft: #eef5ea;
+    --moss-primary-soft-hover: #e1eedb;
+    --moss-primary-border: #8ab37a;
+    --moss-gold: #6b5200;
+    --moss-gold-soft: #faf3d8;
+    --moss-gold-border: #c9ab52;
+    --destructive: #b91c1c;
+    --destructive-foreground: #ffffff;
+    --moss-danger-soft: #fdecec;
+    --moss-danger-border: #e5a3a0;
   }
 
   html,
   body {
     background: #ffffff;
     color: #000000;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  #root,
+  .chat-app-shell,
+  [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar-inset"],
+  .scroller {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  [data-sidebar-slot],
+  [data-slot="sidebar"],
+  [data-slot="sidebar-inset"] > header,
+  [data-slot="sidebar-inset"] > footer,
+  .reply-actions,
+  .feedback-panel,
+  .moss-pixels,
+  .animate-toast-rise,
+  .question-bubble button {
+    display: none !important;
+  }
+
+  .question-bubble:not([data-open]) .question-text {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    overflow: visible !important;
+    mask-image: none !important;
   }
 }
 
@@ -599,6 +652,17 @@ body {
 
 .chat-prose ul {
   list-style: disc;
+}
+
+.chat-prose ul.contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.chat-prose li.task-list-item input[type='checkbox'] {
+  margin-right: 0.5rem;
+  accent-color: var(--primary);
+  vertical-align: -0.1em;
 }
 
 .chat-prose ol {

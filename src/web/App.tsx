@@ -370,7 +370,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="h-dvh bg-background text-[0.9375rem] leading-[1.4] text-foreground">
+      <div className="chat-app-shell h-dvh bg-background text-[0.9375rem] leading-[1.4] text-foreground">
       {signedIn && (
         <Workspace
           key={workspaceKey}
@@ -496,6 +496,7 @@ function SidebarSlot({
 }) {
   return (
     <div
+      data-sidebar-slot=""
       inert={drawer && !open}
       className={cn(
         'flex shrink-0',
@@ -536,8 +537,11 @@ function SignedOutHome({
   const skipDrawerRestore = useRef(false)
 
   useEffect(() => {
+    let raf = 0
     if (sidebarShown && !wasSidebarShown.current) {
-      drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+      raf = requestAnimationFrame(() => {
+        drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+      })
     } else if (!sidebarShown && wasSidebarShown.current) {
       if (skipDrawerRestore.current) {
         skipDrawerRestore.current = false
@@ -546,6 +550,9 @@ function SignedOutHome({
       }
     }
     wasSidebarShown.current = sidebarShown
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+    }
   }, [sidebarShown, drawer])
 
   useEffect(() => {
@@ -948,8 +955,11 @@ function Workspace({
   const sidebarShown = sidebarOpen && drawer
 
   useEffect(() => {
+    let raf = 0
     if (sidebarShown && !wasSidebarShown.current) {
-      drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+      raf = requestAnimationFrame(() => {
+        drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+      })
     } else if (!sidebarShown && wasSidebarShown.current) {
       if (skipDrawerRestore.current) {
         skipDrawerRestore.current = false
@@ -958,6 +968,9 @@ function Workspace({
       }
     }
     wasSidebarShown.current = sidebarShown
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+    }
   }, [sidebarShown, drawer])
 
   useEffect(() => {

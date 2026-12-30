@@ -107,11 +107,11 @@ export function Composer({
           </span>
         )}
 
-        <InputGroupAddon align="block-end" className="w-full justify-between px-3 pt-1 pb-2.5">
+        <InputGroupAddon align="block-end" className="w-full min-w-0 flex-wrap justify-between gap-2 px-3 pt-1 pb-2.5">
           <Badge
             variant="outline"
             aria-label={`Model: ${MODEL_NAME}`}
-            className="h-[1.85rem] rounded-full border-border bg-moss-sunken px-3 text-xs font-semibold tracking-[0.01em] text-muted-foreground select-none"
+            className="h-[1.85rem] max-w-full min-w-0 truncate rounded-full border-border bg-moss-sunken px-3 text-xs font-semibold tracking-[0.01em] text-muted-foreground select-none"
           >
             {MODEL_NAME}
           </Badge>

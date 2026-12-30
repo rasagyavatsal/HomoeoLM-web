@@ -323,8 +323,9 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
             Plans &amp; billing
           </h1>
           <p className="max-w-[40rem] text-[16px] leading-[1.6] text-muted-foreground">
-            Sign in to manage your HomoeoLM plan and monthly allowance. Payments are processed by
-            Dodo Payments as Merchant of Record.
+            {user
+              ? 'Manage your HomoeoLM plan and monthly allowance. Payments are processed by Dodo Payments as Merchant of Record.'
+              : 'Sign in to manage your HomoeoLM plan and monthly allowance. Payments are processed by Dodo Payments as Merchant of Record.'}
           </p>
         </header>
 
