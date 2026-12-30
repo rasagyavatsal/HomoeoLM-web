@@ -223,9 +223,15 @@
     scroll-behavior: auto;
   }
 
-  .animate-in,
-  .animate-out {
-    animation-duration: 0.01ms !important;
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"],
+  [data-slot="tooltip-content"] {
+    animation: none !important;
+    transition-duration: 0ms !important;
   }
 }
 
