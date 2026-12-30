@@ -117,7 +117,7 @@ function Question({ content }: { content: string }) {
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="absolute right-2 bottom-1 size-6 rounded-sm text-muted-foreground hover:bg-transparent hover:text-foreground group-hover/question:text-foreground"
+            className="absolute right-2 bottom-1 size-6 rounded-sm text-muted-foreground after:absolute after:-inset-2 hover:bg-transparent hover:text-foreground group-hover/question:text-foreground md:after:hidden"
             aria-expanded={open}
             aria-controls={id}
             aria-label={open ? 'Collapse question' : 'Expand question'}

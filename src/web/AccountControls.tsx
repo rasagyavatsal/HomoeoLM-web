@@ -157,7 +157,7 @@ function ProfileAvatar({ avatar, guest }: { avatar: ReactNode; guest: boolean })
 }
 
 const settingsItemClass =
-  'flex min-h-9 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[0.8125rem] text-foreground transition-colors hover:bg-moss-selected focus:bg-moss-selected focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring [&_svg]:size-4 [&_svg]:text-muted-foreground'
+  'flex h-auto min-h-9 w-full justify-start gap-2 rounded-[6px] px-2 py-1.5 text-left text-[0.8125rem] font-normal text-foreground transition-colors hover:bg-moss-selected hover:text-foreground focus:bg-moss-selected focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring dark:hover:bg-moss-selected [&_svg]:size-4 [&_svg]:text-muted-foreground'
 
 function handleSettingsMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
@@ -263,36 +263,38 @@ function AccountMenu({
                   >
                     {isGuest ? (
                       onSignIn ? (
-                        <button type="button" role="menuitem" className={settingsItemClass} onClick={onSignIn}>
+                        <Button type="button" variant="ghost" role="menuitem" className={settingsItemClass} onClick={onSignIn}>
                           <LogInIcon /> Sign in to sync chats
-                        </button>
+                        </Button>
                       ) : null
                     ) : (
                       <>
                         {!verified && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
                             role="menuitem"
                             className={settingsItemClass}
                             onClick={onResendVerification}
                           >
                             <MailIcon /> Resend verification email
-                          </button>
+                          </Button>
                         )}
-                        <button type="button" role="menuitem" className={settingsItemClass} onClick={onSignOut}>
+                        <Button type="button" variant="ghost" role="menuitem" className={settingsItemClass} onClick={onSignOut}>
                           <LogOutIcon /> Sign out
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
                           role="menuitem"
                           className={cn(
                             settingsItemClass,
-                            'text-destructive hover:bg-moss-danger-soft focus:bg-moss-danger-soft [&_svg]:text-destructive',
+                            'text-destructive hover:bg-moss-danger-soft hover:text-destructive focus:bg-moss-danger-soft dark:hover:bg-moss-danger-soft [&_svg]:text-destructive',
                           )}
                           onClick={onRequestDelete}
                         >
                           <Trash2Icon /> Delete account…
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>

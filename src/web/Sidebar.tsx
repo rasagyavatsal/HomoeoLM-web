@@ -17,6 +17,7 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSkeleton,
   SidebarSeparator,
 } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
@@ -66,14 +67,15 @@ export function Sidebar({
         <SidebarHeader className="gap-2 p-0">
           <div className="flex min-h-14 items-center justify-between py-2 pr-2 pl-4">
             {/* The logo starts a new chat, as a brand mark does in most chat apps. */}
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={onNew}
               aria-label="HomoeoLM"
-              className="inline-flex items-center rounded-md py-1 text-foreground transition-opacity hover:opacity-90"
+              className="h-auto rounded-md px-0 py-1 text-foreground hover:bg-transparent hover:opacity-90 dark:hover:bg-transparent"
             >
               <BrandLogo className="block h-[1.45rem] w-auto" />
-            </button>
+            </Button>
             {drawer && (
               <Button
                 type="button"
@@ -136,9 +138,13 @@ export function Sidebar({
 
         <SidebarContent className="gap-0 px-2 pb-4">
           {chats === null ? (
-            <p role="status" className="px-3 py-2 text-[0.8125rem] text-moss-subtle">
-              Loading chats…
-            </p>
+            <div role="status" className="flex flex-col gap-1 px-1 py-2">
+              <span className="sr-only">Loading chats…</span>
+              <SidebarMenuSkeleton />
+              <SidebarMenuSkeleton />
+              <SidebarMenuSkeleton />
+              <SidebarMenuSkeleton />
+            </div>
           ) : chats.length === 0 ? (
             <Empty className="flex-none items-start justify-start border-0 p-3 text-left">
               <EmptyDescription className="text-[0.8125rem] text-moss-subtle">

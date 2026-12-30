@@ -289,16 +289,18 @@ function measureHeroLayout(container: HTMLElement, width: number, height: number
 
   const welcome = toLocalBox(welcomeEl)
   const composerBox = toLocalBox(composerEl)
-  const composer = composerBox ? { ...composerBox, radius: 22 } : null
+  const composerOpaque =
+    composerEl !== null && Number.parseFloat(window.getComputedStyle(composerEl).opacity || '1') >= 0.98
+  const composer = composerBox && composerOpaque ? { ...composerBox, radius: 22 } : null
 
   let anchorX = width * 0.5
   let anchorY = height * 0.5
-  if (welcome && composer) {
-    anchorX = composer.cx
-    anchorY = (welcome.cy + composer.cy) * 0.5
-  } else if (composer) {
-    anchorX = composer.cx
-    anchorY = composer.cy
+  if (welcome && composerBox) {
+    anchorX = composerBox.cx
+    anchorY = (welcome.cy + composerBox.cy) * 0.5
+  } else if (composerBox) {
+    anchorX = composerBox.cx
+    anchorY = composerBox.cy
   } else if (welcome) {
     anchorX = welcome.cx
     anchorY = welcome.cy
@@ -819,6 +821,13 @@ export const MossPixels = memo(function MossPixels() {
       }
     }
 
+    const composerAnimEl = parent?.querySelector<HTMLElement>('.empty-composer .composer') ?? null
+    const onComposerAnimationEnd = () => {
+      layoutDirty = true
+      if (reducedMotion && syncGeometry()) drawFrame(elapsed)
+    }
+    composerAnimEl?.addEventListener('animationend', onComposerAnimationEnd)
+
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('blur', onPointerLeave)
     document.addEventListener('pointerleave', onPointerLeave)
@@ -833,6 +842,7 @@ export const MossPixels = memo(function MossPixels() {
       atlas = null
       observer.disconnect()
       scrollerEl?.removeEventListener('scroll', onScroll)
+      composerAnimEl?.removeEventListener('animationend', onComposerAnimationEnd)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('blur', onPointerLeave)
       document.removeEventListener('pointerleave', onPointerLeave)

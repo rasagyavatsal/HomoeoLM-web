@@ -502,10 +502,10 @@ function SidebarSlot({
         'flex shrink-0',
         drawer
           ? cn(
-              'fixed inset-y-0 left-0 z-30 w-[min(17.5rem,calc(100vw-3rem))] transition-[transform,visibility] duration-200 ease-[var(--ease-exit)]',
+              'fixed inset-y-0 left-0 z-30 w-[min(17.5rem,calc(100vw-3rem))]',
               open
-                ? 'visible translate-x-0 shadow-2xl duration-300 ease-[var(--ease-standard)]'
-                : 'invisible -translate-x-full',
+                ? 'visible translate-x-0 shadow-2xl transition-transform duration-300 ease-[var(--ease-standard)]'
+                : 'invisible -translate-x-full transition-[transform,visibility] duration-200 ease-[var(--ease-exit)]',
             )
           : 'w-[17.5rem]',
       )}
@@ -1028,7 +1028,7 @@ function Workspace({
             className={cn(
               'relative z-1 flex min-h-14 items-center justify-between gap-3 px-4 py-2',
               showEmptyStage
-                ? 'border-b border-transparent bg-gradient-to-b from-black/78 via-black/42 to-transparent'
+                ? 'bg-gradient-to-b from-black/78 via-black/42 to-transparent'
                 : 'border-b border-border',
             )}
           >

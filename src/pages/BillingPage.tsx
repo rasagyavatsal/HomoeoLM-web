@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { CONTACT_EMAIL } from '@/data/content'
 import {
   ApiError,
@@ -401,7 +402,12 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           <Card className="rounded-2xl border border-border bg-popover py-6 shadow-none ring-0 md:py-7">
             <CardContent className="px-6 md:px-7">
               {loadingConfig ? (
-                <p className="text-[15px] text-muted-foreground">Loading account settings…</p>
+                <div role="status" className="max-w-md space-y-3">
+                  <span className="sr-only">Loading account settings…</span>
+                  <Skeleton className="h-6 w-44" />
+                  <Skeleton className="h-4 w-64" />
+                  <Skeleton className="h-11 w-full rounded-[10px]" />
+                </div>
               ) : !auth ? (
                 <p className="text-[15px] text-muted-foreground">
                   Billing sign-in is not configured yet. Contact{' '}
@@ -572,7 +578,17 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                   </div>
 
                   {loadingStatus && !status ? (
-                    <p className="text-[15px] text-muted-foreground">Checking your plan…</p>
+                    <div role="status" className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
+                      <span className="sr-only">Checking your plan…</span>
+                      <div className="space-y-2">
+                        <Skeleton className="h-3.5 w-20" />
+                        <Skeleton className="h-5 w-24" />
+                      </div>
+                      <div className="space-y-2">
+                        <Skeleton className="h-3.5 w-28" />
+                        <Skeleton className="h-5 w-20" />
+                      </div>
+                    </div>
                   ) : !billingEnabled || (status && !status.enabled) ? (
                     <p className="text-[15px] text-muted-foreground">
                       Paid subscriptions are not open yet on this environment. Check back soon or write

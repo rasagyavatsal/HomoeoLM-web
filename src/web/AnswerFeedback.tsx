@@ -48,6 +48,7 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
   // Counts comments sent, so each one plays its check afresh.
   const [sent, setSent] = useState(0)
   const root = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   // A rating undone because it could not be saved closes the box too.
   const shown = open && rating !== null
@@ -71,8 +72,14 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
 
   useEffect(() => {
     if (!shown) return
-    field.current?.focus()
-    root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    field.current?.focus({ preventScroll: true })
+    const keepVisible = () => root.current?.scrollIntoView({ block: 'nearest' })
+    keepVisible()
+    const el = panel.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(keepVisible)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [shown])
 
   // Grow with the text, up to max-h-32.
@@ -138,7 +145,13 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
       </div>
 
       {/* Kept in the page while closed, so it can slide shut. */}
-      <div className="feedback-panel" data-open={shown || undefined} inert={!shown} aria-hidden={!shown || undefined}>
+      <div
+        ref={panel}
+        className="feedback-panel"
+        data-open={shown || undefined}
+        inert={!shown}
+        aria-hidden={!shown || undefined}
+      >
         <div className="min-h-0 max-w-[34rem] overflow-hidden">
           {rating === 'down' && (
             <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="What went wrong">

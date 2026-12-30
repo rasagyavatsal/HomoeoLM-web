@@ -55,6 +55,8 @@ function buildNotFoundHtml(): string {
       h1 { font-size: 2rem; font-weight: 500; margin: 0 0 0.75rem; }
       p { color: var(--muted); line-height: 1.6; margin: 0 0 1.5rem; }
       a { color: var(--accent); font-weight: 500; text-underline-offset: 3px; }
+      a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+      @media print { :root { color-scheme: light; --bg: #ffffff; --fg: #000000; --muted: #404040; --accent: #2c5e1a; } }
     </style>
   </head>
   <body>

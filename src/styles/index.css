@@ -200,6 +200,19 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+
+  ::selection {
+    background: rgb(163 227 95 / 0.28);
+    color: var(--foreground);
+  }
+}
+
+.scroller,
+[data-slot="sidebar-content"],
+[data-slot="table-container"],
+.chat-prose pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--moss-border-strong) transparent;
 }
 
 @media (forced-colors: active) {
@@ -212,6 +225,7 @@
   }
 
   [data-slot="button"][data-variant="link"] {
+    border: none;
     text-decoration: underline;
     text-underline-offset: 2px;
   }
