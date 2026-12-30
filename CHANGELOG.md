@@ -7,6 +7,53 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [13.1.0](https://github.com/rasagyavatsal/HomoeoLM-web/compare/v13.0.0...v13.1.0) (2026-12-30)
+
+
+### Features
+
+* **chat:** unify deep mode with HomoeoLM-1 badge, simplify topbar, add signed-out sidebar ([d3a0e82](https://github.com/rasagyavatsal/HomoeoLM-web/commit/d3a0e82a72b2f83f1344b46ffa6ae3a6d2ba983f))
+* **web:** add shadcn/ui CLI config and radix-vega primitives ([41688f6](https://github.com/rasagyavatsal/HomoeoLM-web/commit/41688f67ed0bcb6f0791ef85befd9a7eb374e31f))
+* **web:** animate halftone pixel gradient around greeting and composer ([7f8ce50](https://github.com/rasagyavatsal/HomoeoLM-web/commit/7f8ce50f8d2281c79381bc1a157cd5ebb3f694fd))
+* **web:** rewrite entire web UI on shadcn/ui with Moss palette and animations ([a6ed871](https://github.com/rasagyavatsal/HomoeoLM-web/commit/a6ed8718a02bd9a190fabdbab95b651520cfcbf0))
+* **web:** show open homepage and prompt for sign-in on submit ([f239593](https://github.com/rasagyavatsal/HomoeoLM-web/commit/f239593af98981b909b59b3d9f2bd9c6e92a07f9))
+
+
+### Bug Fixes
+
+* **auth:** clear private drafts across tabs and bind requests to the active account ([a777acf](https://github.com/rasagyavatsal/HomoeoLM-web/commit/a777acfaf2ff26f20b70b02241c74326a1db5ba6))
+* **auth:** finish loading saved chats through token refreshes ([6a47d2d](https://github.com/rasagyavatsal/HomoeoLM-web/commit/6a47d2d6237d6d1149752e1f0926c7370c266692))
+* **chat:** ignore saved chats that finish loading after a new selection ([5067a4e](https://github.com/rasagyavatsal/HomoeoLM-web/commit/5067a4e2e6b9d6200a7c5d86c3be3bb5023f5ece))
+* **chat:** keep new conversations when a delayed chat list arrives ([36233bf](https://github.com/rasagyavatsal/HomoeoLM-web/commit/36233bfc9774ef37a31a22b78eec7e9a48d9d58b))
+* **chat:** order saves and stop streaming before deleting a chat ([7debfe8](https://github.com/rasagyavatsal/HomoeoLM-web/commit/7debfe86a73bc4697c82aada7a415604af597011))
+* **chat:** preserve the draft before exceeding the saved message limit ([b004987](https://github.com/rasagyavatsal/HomoeoLM-web/commit/b004987c0ab37ef0792712beace169fc7296886a))
+* **chat:** recover from malformed completion events and JSON replies ([4ce430a](https://github.com/rasagyavatsal/HomoeoLM-web/commit/4ce430a979eb56bdb2c3537290b85dc0b79dbc0c))
+* **chat:** recover unsynced answers without asking the model again ([d0068d5](https://github.com/rasagyavatsal/HomoeoLM-web/commit/d0068d53be66ecf102f915a38fab6c646e1d75e4))
+* **chat:** respect the scroll position during the first streamed answer ([e0de48c](https://github.com/rasagyavatsal/HomoeoLM-web/commit/e0de48c9126f72e42b800e604475d1ba2e0d8fd7))
+* **e2e:** resolve sibling HomoeoLM-server path without hardcoded legacy directory ([43c0482](https://github.com/rasagyavatsal/HomoeoLM-web/commit/43c048260971c0533f18c522ebde7d49dc95801d))
+* **feedback:** keep newer ratings when an earlier write fails ([89de327](https://github.com/rasagyavatsal/HomoeoLM-web/commit/89de327329e34de47e3aa04f6bea42090d6490d5))
+* **sidebar:** clear hidden search filters after deleting a chat ([41103a1](https://github.com/rasagyavatsal/HomoeoLM-web/commit/41103a1caebe01cbf54238b23c9e4124bda6ef04))
+* **storage:** preserve saved chats when a new chat cannot fit ([cd458be](https://github.com/rasagyavatsal/HomoeoLM-web/commit/cd458be609478a3f3642d908398f93394feb693c))
+* **web:** add italic right padding for synthetic Manrope oblique in chat prose ([f78d119](https://github.com/rasagyavatsal/HomoeoLM-web/commit/f78d119653dddcac7f0eb9ec53c1e5fe0cd4d9b9))
+* **web:** disable browser history scroll restoration on SPA route changes ([27546a6](https://github.com/rasagyavatsal/HomoeoLM-web/commit/27546a63e36b0731589a64f3b247592370e443e8))
+* **web:** disable shadcn portal fade animations under prefers-reduced-motion ([6716795](https://github.com/rasagyavatsal/HomoeoLM-web/commit/671679541fd1a63be534377dc2f70e3d2adc48bf))
+* **web:** fix feedback scroll clip, header seam, MossPixels cutout, skeletons, and drawer focus ([129adb0](https://github.com/rasagyavatsal/HomoeoLM-web/commit/129adb0f61caf3372ade9b45360b59b12b222f1b))
+* **web:** fix print thread layout, 200% zoom, task lists, forced-colors, and drawer focus ([07df401](https://github.com/rasagyavatsal/HomoeoLM-web/commit/07df401ba835b20088decb6f24206948fa8b261c))
+* **web:** fix sidebar logo sizing, dialog grid min-w-0, instant route scroll, and drawer focus ([0343447](https://github.com/rasagyavatsal/HomoeoLM-web/commit/034344704b22b76b9544ee4f2abdc65cb9d84f2d))
+* **web:** hide closed mobile drawer from accessibility tree with aria-hidden ([eebcd60](https://github.com/rasagyavatsal/HomoeoLM-web/commit/eebcd6089db005eb25e51fefbcfcad6f2e4e60e0))
+* **web:** override inline display on static fallback when JS is enabled ([0321226](https://github.com/rasagyavatsal/HomoeoLM-web/commit/03212267f2d58c153c9704f551c725e4b20dea7a))
+* **web:** polish shadcn focus rings, drawer focus/Escape, sidebar spacing, and billing/reset UI ([91ef79c](https://github.com/rasagyavatsal/HomoeoLM-web/commit/91ef79c94be7395f4a22497c5383a3841d762e7a))
+* **web:** prevent initial static fallback and chat reopen flash on load ([8e63e7a](https://github.com/rasagyavatsal/HomoeoLM-web/commit/8e63e7a7bf8e681b65cd8640e99e8448552cf07f))
+* **web:** resolve UI, accessibility, print, and layout bugs found in AET ([25871c4](https://github.com/rasagyavatsal/HomoeoLM-web/commit/25871c41b54582bf388eb0bfabe3f2d2604e05d4))
+* **web:** restore saved feedback ratings when undoing chat deletion ([3f5c3eb](https://github.com/rasagyavatsal/HomoeoLM-web/commit/3f5c3ebcacc0753032858282ab6663381b7f20e0))
+* **web:** restore sidebar BrandLogo size, drawer focus flush, feedback scroll margin, and aria-modal ([c83a25d](https://github.com/rasagyavatsal/HomoeoLM-web/commit/c83a25de26e51f86a24b8d270204ed927fdff2bc))
+
+
+### Performance Improvements
+
+* **web:** optimize MossPixels with opaque sprite atlas and dirty-cell updates ([b9caae9](https://github.com/rasagyavatsal/HomoeoLM-web/commit/b9caae9d0923bda4f15b4637476e33ab75e13591))
+* **web:** upgrade MossPixels atlas to ImageBitmap with 4.5MP backing cap ([8aab2db](https://github.com/rasagyavatsal/HomoeoLM-web/commit/8aab2db25e6c029fed6d278fe8b33f5ae225a01e))
+
 ## [13.0.0](https://github.com/rasagyavatsal/HomoeoLM-web/compare/v12.1.0...v13.0.0) (2026-12-27)
 
 
