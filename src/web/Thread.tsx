@@ -1,10 +1,16 @@
 import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
+import { AlertTriangleIcon, ChevronDownIcon, RotateCcwIcon } from 'lucide-react'
 
+import { Alert } from '@/components/ui/alert'
+import { Bubble, BubbleContent } from '@/components/ui/bubble'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
 import { Answer, AnswerActions } from './Answer.tsx'
 import { AnswerFeedback } from './AnswerFeedback.tsx'
 import type { AnswerRatings, Rating } from './contracts.ts'
 import type { Message } from './conversation.ts'
-import { AlertIcon, ChevronDownIcon, RetryIcon } from './icons.tsx'
 import type { NoteHandler, RateHandler } from './useFeedback.ts'
 
 interface ThreadProps {
@@ -23,33 +29,35 @@ interface ThreadProps {
 
 export function Thread({ messages, onRetry, ratings, onRate, onNote, onSignIn, onOpenBilling }: ThreadProps) {
   return (
-    <ol className="thread" aria-label="Conversation">
-      {messages.map((message, index) => {
-        if (message.role === 'user') {
+    <TooltipProvider delayDuration={300}>
+      <ol className="flex list-none flex-col pt-8 pb-6" aria-label="Conversation">
+        {messages.map((message, index) => {
+          if (message.role === 'user') {
+            return (
+              <li key={message.id} className="question animate-rise-message mt-12 flex justify-end first:mt-0">
+                <Question content={message.content} />
+              </li>
+            )
+          }
+          const previous = messages[index - 1]
+          const question = previous?.role === 'user' ? previous.content : ''
           return (
-            <li key={message.id} className="question">
-              <Question content={message.content} />
+            <li key={message.id} className="reply animate-rise-message mt-4">
+              <Reply
+                question={question}
+                message={message}
+                onRetry={index === messages.length - 1 && message.retryable !== false ? onRetry : undefined}
+                ratings={ratings?.get(message.id)}
+                onRate={onRate}
+                onNote={onNote}
+                onSignIn={onSignIn}
+                onOpenBilling={onOpenBilling}
+              />
             </li>
           )
-        }
-        const previous = messages[index - 1]
-        const question = previous?.role === 'user' ? previous.content : ''
-        return (
-          <li key={message.id} className="reply">
-            <Reply
-              question={question}
-              message={message}
-              onRetry={index === messages.length - 1 && message.retryable !== false ? onRetry : undefined}
-              ratings={ratings?.get(message.id)}
-              onRate={onRate}
-              onNote={onNote}
-              onSignIn={onSignIn}
-              onOpenBilling={onOpenBilling}
-            />
-          </li>
-        )
-      })}
-    </ol>
+        })}
+      </ol>
+    </TooltipProvider>
   )
 }
 
@@ -74,40 +82,51 @@ function Question({ content }: { content: string }) {
   const toggle = () => setOpen((value) => !value)
 
   return (
-    <div
-      className="question-bubble"
-      data-long={long || undefined}
-      data-open={open || undefined}
-      onClick={
-        long
-          ? (event) => {
-              // Selecting text in the question is not a request to fold it.
-              const selection = getSelection()
-              if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) return
-              toggle()
-            }
-          : undefined
-      }
-    >
-      <h2 id={id} ref={text} className="question-text">
-        {content}
-      </h2>
-      {long && (
-        <button
-          type="button"
-          className="question-toggle"
-          aria-expanded={open}
-          aria-controls={id}
-          aria-label={open ? 'Collapse question' : 'Expand question'}
-          onClick={(event) => {
-            event.stopPropagation()
-            toggle()
-          }}
+    <Bubble variant="outline" align="end" className="max-w-[85%]">
+      <BubbleContent
+        className={cn(
+          'question-bubble group/question relative rounded-[22px] rounded-br-[6px] border border-moss-primary-border bg-moss-primary-soft px-4 py-3 text-foreground',
+          long && 'cursor-pointer pb-6',
+        )}
+        data-long={long || undefined}
+        data-open={open || undefined}
+        onClick={
+          long
+            ? (event) => {
+                // Selecting text in the question is not a request to fold it.
+                const selection = getSelection()
+                if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) return
+                toggle()
+              }
+            : undefined
+        }
+      >
+        <h2
+          id={id}
+          ref={text}
+          className="question-text text-[0.9375rem] leading-[1.4] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]"
         >
-          <ChevronDownIcon />
-        </button>
-      )}
-    </div>
+          {content}
+        </h2>
+        {long && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="absolute right-2 bottom-1 size-6 rounded-sm text-muted-foreground hover:bg-transparent hover:text-foreground group-hover/question:text-foreground"
+            aria-expanded={open}
+            aria-controls={id}
+            aria-label={open ? 'Collapse question' : 'Expand question'}
+            onClick={(event) => {
+              event.stopPropagation()
+              toggle()
+            }}
+          >
+            <ChevronDownIcon className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
+          </Button>
+        )}
+      </BubbleContent>
+    </Bubble>
   )
 }
 
@@ -138,33 +157,44 @@ const Reply = memo(function Reply({
     const showBilling = errorStatus === 402 && onOpenBilling
     const showSignIn = (errorStatus === 401 || errorStatus === 403) && onSignIn
     return (
-      <div className="reply-error" role="alert">
-        <AlertIcon />
-        <p>{message.error}</p>
+      <Alert
+        variant="destructive"
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border-moss-danger-border bg-moss-danger-soft px-4 py-3 text-[0.8125rem] text-destructive"
+      >
+        <AlertTriangleIcon className="size-4 shrink-0 translate-y-0 text-destructive" />
+        <p className="min-w-56 flex-1 text-[0.8125rem] leading-[1.4] text-destructive">{message.error}</p>
         {showBilling && (
-          <a
-            href="/billing"
-            className="button button-primary"
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
-              event.preventDefault()
-              onOpenBilling()
-            }}
-          >
-            View plans
-          </a>
+          <Button asChild size="sm" className="rounded-[10px] font-medium">
+            <a
+              href="/billing"
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+                event.preventDefault()
+                onOpenBilling()
+              }}
+            >
+              View plans
+            </a>
+          </Button>
         )}
         {showSignIn && (
-          <button type="button" className="button button-primary" onClick={onSignIn}>
+          <Button type="button" size="sm" className="rounded-[10px] font-medium" onClick={onSignIn}>
             Sign in
-          </button>
+          </Button>
         )}
         {onRetry && (
-          <button type="button" className="button button-quiet" onClick={onRetry}>
-            <RetryIcon /> Try again
-          </button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            className="rounded-[10px] text-foreground hover:bg-moss-hover hover:text-foreground"
+          >
+            <RotateCcwIcon className="size-4" />
+            Try again
+          </Button>
         )}
-      </div>
+      </Alert>
     )
   }
 
@@ -175,18 +205,25 @@ const Reply = memo(function Reply({
   return (
     <>
       {waiting ? (
-        <p className="reply-progress" role="status" aria-live="polite">
-          <span className="progress-indicator" aria-hidden="true" />
+        <p className="flex items-center gap-3 text-[0.9375rem] font-medium text-muted-foreground" role="status" aria-live="polite">
+          <span
+            className="grid size-6 shrink-0 place-items-center rounded-full border border-moss-primary-border bg-moss-primary-soft"
+            aria-hidden="true"
+          >
+            <Spinner role={undefined} aria-label={undefined} aria-hidden="true" className="size-3.5 text-primary" />
+          </span>
           <span>{progress || 'Thinking…'}</span>
         </p>
       ) : content ? (
         <Answer content={content} />
       ) : null}
       {(status === 'stopped' || (!waiting && !content)) && (
-        <p className="reply-note">{content ? 'Stopped before the answer finished.' : 'Stopped.'}</p>
+        <p className="mt-2 text-[0.8125rem] italic text-moss-subtle">
+          {content ? 'Stopped before the answer finished.' : 'Stopped.'}
+        </p>
       )}
       {canRate && onRate && onNote ? (
-        <div className="reply-actions">
+        <div className="reply-actions mt-3">
           <AnswerFeedback
             ratings={ratings}
             onRate={(rating: Rating | null) => onRate(id, rating)}
@@ -195,7 +232,7 @@ const Reply = memo(function Reply({
           />
         </div>
       ) : actions ? (
-        <div className="reply-actions reply-actions-end">{actions}</div>
+        <div className="reply-actions mt-3 flex justify-end">{actions}</div>
       ) : null}
     </>
   )

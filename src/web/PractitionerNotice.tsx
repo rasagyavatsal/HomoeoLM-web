@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { readStorage, writeStorage } from '@/lib/storage'
 import { Dialog } from './Dialog.tsx'
 import { LegalLinks } from './Legal.tsx'
@@ -30,21 +31,26 @@ export function PractitionerNotice() {
 
   return (
     <Dialog title="Historical reference only" onClose={acknowledge}>
-      <p>
+      <p className="text-[0.9375rem] leading-[1.45] text-foreground">
         HomoeoLM is a reference tool for classical homoeopathic texts. It is not intended for self-treatment or
         medical advice.
       </p>
-      <p>
+      <p className="text-[0.9375rem] leading-[1.45] text-foreground">
         Do not enter personal details, such as names, contact details, ID numbers or anything else that identifies
         anyone. Ask questions in general terms.
       </p>
-      <p>
+      <p className="text-[0.9375rem] leading-[1.45] text-foreground">
         By using HomoeoLM, you agree to the <LegalLinks />.
       </p>
-      <div className="dialog-actions">
-        <button type="button" className="button button-primary" onClick={acknowledge} data-autofocus>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          className="rounded-[10px] bg-primary font-medium text-primary-foreground hover:bg-moss-primary-hover"
+          onClick={acknowledge}
+          data-autofocus
+        >
           I understand
-        </button>
+        </Button>
       </div>
     </Dialog>
   )

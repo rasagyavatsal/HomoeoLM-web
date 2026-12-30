@@ -8,9 +8,11 @@ import {
   useRef,
   useState,
 } from 'react'
+import { ArrowUpIcon, CheckIcon } from 'lucide-react'
 
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
+import { Toggle } from '@/components/ui/toggle'
 import type { AnswerRatings, FeedbackReason, Rating } from './contracts.ts'
-import { ArrowUpIcon, CheckIcon } from './icons.tsx'
 import { RatingButtons } from './Rating.tsx'
 import type { AnswerNote } from './useFeedback.ts'
 
@@ -71,7 +73,7 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
     if (shown) field.current?.focus()
   }, [shown])
 
-  // Grow with the text, up to the height the stylesheet allows.
+  // Grow with the text, up to max-h-32.
   useLayoutEffect(() => {
     const element = field.current
     if (!element) return
@@ -114,8 +116,8 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
   }
 
   return (
-    <div className="answer-feedback" ref={root}>
-      <div className="answer-feedback-bar">
+    <div ref={root}>
+      <div className="flex items-center gap-2">
         <RatingButtons
           rating={rating}
           onRate={choose}
@@ -125,46 +127,60 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
           clears={shown}
         />
         {sent > 0 && !shown && (
-          <span key={sent} className="feedback-sent" aria-hidden="true">
-            <CheckIcon />
+          <span key={sent} className="feedback-sent inline-grid text-primary" aria-hidden="true">
+            <CheckIcon className="size-4" />
           </span>
         )}
-        {trailing && <div className="answer-feedback-trailing">{trailing}</div>}
+        {trailing && <div className="ml-auto">{trailing}</div>}
       </div>
+
       {/* Kept in the page while closed, so it can slide shut. */}
       <div className="feedback-panel" data-open={shown || undefined} inert={!shown} aria-hidden={!shown || undefined}>
-        <div className="feedback-panel-inner">
+        <div className="min-h-0 max-w-[34rem] overflow-hidden">
           {rating === 'down' && (
-            <div className="feedback-reasons" role="group" aria-label="What went wrong">
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="What went wrong">
               {REASONS.map(({ key, label }, index) => (
-                <button
+                <Toggle
                   key={key}
-                  type="button"
-                  className="feedback-reason"
+                  variant="outline"
+                  size="sm"
+                  pressed={reasons.includes(key)}
+                  onPressedChange={() => toggleReason(key)}
                   style={{ '--chip': index } as CSSProperties}
-                  aria-pressed={reasons.includes(key)}
-                  onClick={() => toggleReason(key)}
+                  className="feedback-reason h-7 rounded-full border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:border-moss-border-strong hover:bg-card hover:text-foreground aria-pressed:border-moss-primary-border aria-pressed:bg-moss-primary-soft aria-pressed:text-primary"
                 >
                   {label}
-                </button>
+                </Toggle>
               ))}
             </div>
           )}
-          <form className="feedback-form" onSubmit={submit}>
-            <textarea
-              ref={field}
-              className="feedback-field"
-              rows={1}
-              value={draft}
-              maxLength={MAX_COMMENT_CHARS}
-              aria-label="Comment"
-              placeholder={rating === 'down' ? 'What was missing or wrong?' : 'What helped?'}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onKeyDown}
-            />
-            <button type="submit" className="feedback-send" disabled={!changed} aria-label="Send comment">
-              <ArrowUpIcon />
-            </button>
+
+          <form onSubmit={submit} className="mt-2">
+            <InputGroup className="h-auto items-end gap-1 rounded-[10px] border-moss-border-strong bg-popover p-1 pl-3 shadow-none focus-within:border-primary focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-popover">
+              <InputGroupTextarea
+                ref={field}
+                rows={1}
+                value={draft}
+                maxLength={MAX_COMMENT_CHARS}
+                aria-label="Comment"
+                placeholder={rating === 'down' ? 'What was missing or wrong?' : 'What helped?'}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onKeyDown}
+                className="max-h-32 min-h-0 resize-none py-1 text-[0.8125rem] leading-[1.4] text-foreground placeholder:text-moss-subtle md:text-[0.8125rem]"
+              />
+              <InputGroupAddon align="inline-end" className="self-end p-0">
+                <InputGroupButton
+                  type="submit"
+                  variant="default"
+                  size="icon-xs"
+                  disabled={!changed}
+                  aria-label="Send comment"
+                  className="size-7 rounded-[6px] bg-primary text-primary-foreground transition-transform hover:bg-moss-primary-hover active:scale-92 disabled:bg-moss-selected disabled:text-moss-subtle disabled:opacity-100"
+                >
+                  <ArrowUpIcon className="size-4" />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </form>
         </div>
       </div>

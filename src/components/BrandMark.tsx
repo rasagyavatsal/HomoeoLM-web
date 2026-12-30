@@ -19,9 +19,9 @@ export function BrandMark({ className = 'size-7' }: { className?: string }) {
   return (
     <svg className={`shrink-0 ${className}`} viewBox="0 0 100 100" aria-hidden="true">
       <g transform="rotate(45 50 50)">
-        <path fill="var(--hr-text, #F2F2F2)" fillRule="evenodd" d={VIAL_PATH} />
-        <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_LEFT} />
-        <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_RIGHT} />
+        <path fill="var(--foreground, #F2F2F2)" fillRule="evenodd" d={VIAL_PATH} />
+        <path fill="var(--primary, #A3E35F)" fillRule="evenodd" d={GLOBULE_LEFT} />
+        <path fill="var(--primary, #A3E35F)" fillRule="evenodd" d={GLOBULE_RIGHT} />
       </g>
     </svg>
   )
@@ -32,11 +32,11 @@ export function BrandLogo({ className = 'h-6 w-auto' }: { className?: string }) 
   return (
     <svg className={`shrink-0 ${className}`} viewBox="0 0 590 100" aria-hidden="true">
       <g transform="rotate(45 50 50)">
-        <path fill="var(--hr-text, #F2F2F2)" fillRule="evenodd" d={VIAL_PATH} />
-        <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_LEFT} />
-        <path fill="var(--hr-accent, #A3E35F)" fillRule="evenodd" d={GLOBULE_RIGHT} />
+        <path fill="var(--foreground, #F2F2F2)" fillRule="evenodd" d={VIAL_PATH} />
+        <path fill="var(--primary, #A3E35F)" fillRule="evenodd" d={GLOBULE_LEFT} />
+        <path fill="var(--primary, #A3E35F)" fillRule="evenodd" d={GLOBULE_RIGHT} />
       </g>
-      <g fill="var(--hr-text, #F2F2F2)" transform="translate(118 18) scale(.89)">
+      <g fill="var(--foreground, #F2F2F2)" transform="translate(118 18) scale(.89)">
         {WORDMARK_PATHS.map((d, i) => (
           <path key={i} d={d} />
         ))}

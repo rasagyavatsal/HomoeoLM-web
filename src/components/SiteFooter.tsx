@@ -16,21 +16,21 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
   }
 
   const linkClass =
-    'rounded-sm text-[var(--hr-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]'
+    'rounded-sm text-foreground no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring'
 
   return (
-    <footer className="border-t border-[var(--hr-border)] bg-[var(--hr-surface)] py-7">
+    <footer className="border-t border-border bg-card py-7">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-5 px-5 md:px-8">
         <div>
           <a
             href="/"
             onClick={handleLink('/')}
             aria-label="HomoeoLM"
-            className="inline-flex items-center rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+            className="inline-flex items-center rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <BrandLogo className="h-6 w-auto" />
           </a>
-          <p className="mt-1.5 text-[13px] text-[var(--hr-text-muted)]">
+          <p className="mt-1.5 text-[13px] text-muted-foreground">
             AI reference tool for classical homoeopathic texts.
           </p>
         </div>

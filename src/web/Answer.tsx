@@ -1,8 +1,11 @@
 import { memo, useEffect, useState } from 'react'
+import { CheckIcon, CopyIcon, FlagIcon, Share2Icon } from 'lucide-react'
 import type { Components } from 'react-markdown'
 
+import { Button } from '@/components/ui/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { version } from '../../package.json'
-import { CheckIcon, CopyIcon, FlagIcon, ShareIcon } from './icons.tsx'
 import { Markdown } from './Markdown.tsx'
 
 export const REPORT_EMAIL = 'vatsalrasagya1@gmail.com'
@@ -21,10 +24,29 @@ const components: Components = {
   img: () => null,
   table({ children }) {
     return (
-      <div className="table-scroll">
-        <table>{children}</table>
+      <div className="overflow-hidden rounded-[10px] border border-border bg-popover">
+        <Table className="font-sans text-[0.8125rem] leading-[1.4]">{children}</Table>
       </div>
     )
+  },
+  thead({ children }) {
+    return <TableHeader className="bg-moss-sunken">{children}</TableHeader>
+  },
+  tbody({ children }) {
+    return <TableBody>{children}</TableBody>
+  },
+  tr({ children }) {
+    return <TableRow className="border-border hover:bg-moss-hover/40">{children}</TableRow>
+  },
+  th({ children }) {
+    return (
+      <TableHead className="h-auto min-w-24 px-3 py-2 align-top font-semibold whitespace-normal text-foreground">
+        {children}
+      </TableHead>
+    )
+  },
+  td({ children }) {
+    return <TableCell className="min-w-24 px-3 py-2 align-top whitespace-normal">{children}</TableCell>
   },
 }
 
@@ -35,7 +57,7 @@ interface AnswerProps {
 /** An answer's Markdown (including GFM tables); raw HTML is dropped by react-markdown. */
 export const Answer = memo(function Answer({ content }: AnswerProps) {
   return (
-    <div className="prose">
+    <div className="chat-prose">
       <Markdown components={components}>{content}</Markdown>
     </div>
   )
@@ -84,36 +106,55 @@ export function AnswerActions({ question, content }: AnswerActionsProps) {
     }
   }
 
+  const actionClass =
+    'size-7 rounded-md text-moss-subtle hover:bg-moss-hover hover:text-foreground dark:hover:bg-moss-hover'
+
   return (
-    <div className="answer-actions" role="group" aria-label="Answer actions">
-      <button
-        type="button"
-        className="icon-button answer-action"
-        onClick={() => void copy()}
-        aria-label={copied ? 'Copied' : 'Copy answer'}
-        title={copied ? 'Copied' : 'Copy answer'}
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </button>
+    <div className="inline-flex items-center gap-0.5" role="group" aria-label="Answer actions">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className={actionClass}
+            onClick={() => void copy()}
+            aria-label={copied ? 'Copied' : 'Copy answer'}
+          >
+            {copied ? <CheckIcon className="size-4 text-primary" /> : <CopyIcon className="size-4" />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{copied ? 'Copied' : 'Copy answer'}</TooltipContent>
+      </Tooltip>
+
       {canShare && (
-        <button
-          type="button"
-          className="icon-button answer-action"
-          onClick={() => void share()}
-          aria-label="Share answer"
-          title="Share answer"
-        >
-          <ShareIcon />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className={actionClass}
+              onClick={() => void share()}
+              aria-label="Share answer"
+            >
+              <Share2Icon className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Share answer</TooltipContent>
+        </Tooltip>
       )}
-      <a
-        href={reportHref(question, content)}
-        className="icon-button answer-action"
-        aria-label="Report answer"
-        title="Report answer"
-      >
-        <FlagIcon />
-      </a>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button asChild variant="ghost" size="icon-xs" className={actionClass}>
+            <a href={reportHref(question, content)} aria-label="Report answer">
+              <FlagIcon className="size-4" />
+            </a>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Report answer</TooltipContent>
+      </Tooltip>
     </div>
   )
 }

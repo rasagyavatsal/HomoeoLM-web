@@ -1,5 +1,9 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { errorMessage } from './api.ts'
 import { type AuthClient, authErrorMessage } from './auth.ts'
 import { Dialog } from './Dialog.tsx'
@@ -24,6 +28,8 @@ export function AuthDialog({
   onClose?: (() => void) | undefined
   notice?: string | null
 }) {
+  const emailId = useId()
+  const passwordId = useId()
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -68,94 +74,134 @@ export function AuthDialog({
       onClose={onClose}
     >
       {notice && !error && !sent && (
-        <p className="form-success" role="status">
+        <Alert
+          role="status"
+          className="rounded-[10px] border-moss-primary-border bg-moss-primary-soft px-3 py-2 text-[0.8125rem] text-primary"
+        >
           {notice}
-        </p>
+        </Alert>
       )}
       {mode !== 'reset' && (
         <>
-          <button
+          <Button
             type="button"
-            className="button button-outline button-block"
+            variant="outline"
+            className="h-10 w-full rounded-[10px] border-moss-border-strong bg-moss-raised text-[0.8125rem] font-medium hover:bg-moss-selected dark:border-moss-border-strong dark:bg-moss-raised dark:hover:bg-moss-selected"
             onClick={() => void attempt(() => auth.signInWithGoogle())}
             disabled={working}
           >
             <GoogleMark /> Continue with Google
-          </button>
-          <p className="dialog-divider">
-            <span>or with email</span>
-          </p>
+          </Button>
+          <FieldSeparator className="my-0 text-xs *:data-[slot=field-separator-content]:bg-popover *:data-[slot=field-separator-content]:text-moss-subtle">
+            or with email
+          </FieldSeparator>
         </>
       )}
 
-      <form className="form" onSubmit={submit}>
-        <label className="field">
-          <span className="field-label">Email</span>
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            data-autofocus
-          />
-        </label>
-        {mode !== 'reset' && (
-          <label className="field">
-            <span className="field-label">Password</span>
-            <input
-              type="password"
-              autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+      <form onSubmit={submit}>
+        <FieldGroup className="gap-3">
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor={emailId} className="text-[0.8125rem] font-medium text-foreground">
+              Email
+            </FieldLabel>
+            <Input
+              id={emailId}
+              type="email"
+              autoComplete="email"
               required
-              minLength={mode === 'sign-up' ? 6 : undefined}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              data-autofocus
+              className="h-11 rounded-[10px] border-moss-border-strong bg-card px-3 text-[0.9375rem] focus-visible:border-primary focus-visible:ring-0 dark:bg-card"
             />
-          </label>
-        )}
+          </Field>
 
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        {sent && (
-          <p className="form-success" role="status">
-            If an account uses {email.trim()}, a reset link is on its way.
-          </p>
-        )}
+          {mode !== 'reset' && (
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={passwordId} className="text-[0.8125rem] font-medium text-foreground">
+                Password
+              </FieldLabel>
+              <Input
+                id={passwordId}
+                type="password"
+                autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+                required
+                minLength={mode === 'sign-up' ? 6 : undefined}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="h-11 rounded-[10px] border-moss-border-strong bg-card px-3 text-[0.9375rem] focus-visible:border-primary focus-visible:ring-0 dark:bg-card"
+              />
+            </Field>
+          )}
 
-        <button type="submit" className="button button-primary button-block" disabled={working}>
-          {mode === 'reset' ? 'Send reset link' : TITLES[mode]}
-        </button>
+          {error && (
+            <Alert
+              variant="destructive"
+              className="rounded-[10px] border-moss-danger-border bg-moss-danger-soft px-3 py-2 text-[0.8125rem] text-destructive"
+            >
+              {error}
+            </Alert>
+          )}
+          {sent && (
+            <Alert
+              role="status"
+              className="rounded-[10px] border-moss-primary-border bg-moss-primary-soft px-3 py-2 text-[0.8125rem] text-primary"
+            >
+              If an account uses {email.trim()}, a reset link is on its way.
+            </Alert>
+          )}
+
+          <Button
+            type="submit"
+            className="h-11 w-full rounded-[10px] bg-primary text-[0.8125rem] font-medium text-primary-foreground hover:bg-moss-primary-hover"
+            disabled={working}
+          >
+            {mode === 'reset' ? 'Send reset link' : TITLES[mode]}
+          </Button>
+        </FieldGroup>
       </form>
 
-      <div className="dialog-links">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-muted-foreground">
         {mode === 'sign-in' && (
           <>
-            <button type="button" className="text-button" onClick={() => switchTo('reset')}>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto p-0 text-[0.8125rem] font-medium text-primary"
+              onClick={() => switchTo('reset')}
+            >
               Forgot password?
-            </button>
+            </Button>
             <span>
               New here?{' '}
-              <button type="button" className="text-button" onClick={() => switchTo('sign-up')}>
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0 text-[0.8125rem] font-medium text-primary"
+                onClick={() => switchTo('sign-up')}
+              >
                 Create an account
-              </button>
+              </Button>
             </span>
           </>
         )}
         {mode !== 'sign-in' && (
           <span>
             {mode === 'sign-up' ? 'Already have an account? ' : ''}
-            <button type="button" className="text-button" onClick={() => switchTo('sign-in')}>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto p-0 text-[0.8125rem] font-medium text-primary"
+              onClick={() => switchTo('sign-in')}
+            >
               {mode === 'sign-up' ? 'Sign in' : 'Back to sign in'}
-            </button>
+            </Button>
           </span>
         )}
       </div>
 
       {mode !== 'reset' && (
-        <p className="legal-links">
+        <p className="text-xs text-moss-subtle">
           By continuing, you agree to the <LegalLinks />.
         </p>
       )}
@@ -228,14 +274,18 @@ export function VerifyEmailDialog({
         description="This permanently deletes the account and every chat saved to it. It cannot be undone."
       >
         {error && (
-          <p className="form-error" role="alert">
+          <Alert
+            variant="destructive"
+            className="rounded-[10px] border-moss-danger-border bg-moss-danger-soft px-3 py-2 text-[0.8125rem] text-destructive"
+          >
             {error}
-          </p>
+          </Alert>
         )}
-        <div className="dialog-actions">
-          <button
+        <div className="flex justify-end gap-2">
+          <Button
             type="button"
-            className="button button-quiet"
+            variant="ghost"
+            className="rounded-[10px] hover:bg-moss-selected"
             onClick={() => {
               setConfirmingDelete(false)
               setError(null)
@@ -243,15 +293,16 @@ export function VerifyEmailDialog({
             disabled={working !== null}
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="button button-danger"
+            variant="destructive"
+            className="rounded-[10px] bg-destructive text-destructive-foreground hover:bg-moss-danger-hover dark:bg-destructive dark:hover:bg-moss-danger-hover"
             onClick={() => void confirmDelete()}
             disabled={working !== null}
           >
             {working === 'delete' ? 'Deleting…' : 'Delete account'}
-          </button>
+          </Button>
         </div>
       </Dialog>
     )
@@ -262,49 +313,63 @@ export function VerifyEmailDialog({
       title="Verify your email"
       description={
         <>
-          We sent a verification link to <strong>{email ?? 'your email address'}</strong>. Open the link to ask
+          We sent a verification link to <strong className="font-semibold text-foreground">{email ?? 'your email address'}</strong>. Open the link to ask
           questions and sync your chats.
         </>
       }
     >
       {error && (
-        <p className="form-error" role="alert">
+        <Alert
+          variant="destructive"
+          className="rounded-[10px] border-moss-danger-border bg-moss-danger-soft px-3 py-2 text-[0.8125rem] text-destructive"
+        >
           {error}
-        </p>
+        </Alert>
       )}
       {status && (
-        <p className="form-success" role="status">
+        <Alert
+          role="status"
+          className="rounded-[10px] border-moss-primary-border bg-moss-primary-soft px-3 py-2 text-[0.8125rem] text-primary"
+        >
           {status}
-        </p>
+        </Alert>
       )}
 
-      <div className="dialog-stack">
-        <button
+      <div className="flex flex-col gap-2">
+        <Button
           type="button"
-          className="button button-primary button-block"
+          className="h-10 w-full rounded-[10px] bg-primary text-[0.8125rem] font-medium text-primary-foreground hover:bg-moss-primary-hover"
           onClick={() => void checkVerification()}
           disabled={working !== null}
           data-autofocus
         >
           {working === 'check' ? 'Checking…' : 'I verified my email'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="button button-outline button-block"
+          variant="outline"
+          className="h-10 w-full rounded-[10px] border-moss-border-strong bg-moss-raised text-[0.8125rem] font-medium hover:bg-moss-selected dark:border-moss-border-strong dark:bg-moss-raised dark:hover:bg-moss-selected"
           onClick={() => void resend()}
           disabled={working !== null}
         >
           {working === 'resend' ? 'Sending…' : 'Resend verification email'}
-        </button>
+        </Button>
       </div>
 
-      <div className="dialog-links">
-        <button type="button" className="text-button" onClick={onSignOut} disabled={working !== null}>
-          Sign out
-        </button>
-        <button
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-muted-foreground">
+        <Button
           type="button"
-          className="text-button text-button-danger"
+          variant="link"
+          className="h-auto p-0 text-[0.8125rem] font-medium text-primary"
+          onClick={onSignOut}
+          disabled={working !== null}
+        >
+          Sign out
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto p-0 text-[0.8125rem] font-medium text-destructive"
           onClick={() => {
             setConfirmingDelete(true)
             setError(null)
@@ -313,10 +378,10 @@ export function VerifyEmailDialog({
           disabled={working !== null}
         >
           Delete account…
-        </button>
+        </Button>
       </div>
 
-      <p className="legal-links">
+      <p className="text-xs text-moss-subtle">
         By continuing, you agree to the <LegalLinks />.
       </p>
     </Dialog>

@@ -227,7 +227,9 @@ it('shows the open homepage when signed out, prompts to sign in on submit while 
   await userEvent.type(within(reopened).getByLabelText('Password'), 'secret123')
   await userEvent.click(within(reopened).getByRole('button', { name: 'Sign in' }))
 
-  expect(await screen.findByRole('dialog', { name: 'Historical reference only' })).toBeInTheDocument()
+  const referenceDialog = await screen.findByRole('dialog', { name: 'Historical reference only' })
+  expect(referenceDialog).toBeInTheDocument()
+  await userEvent.click(within(referenceDialog).getByRole('button', { name: 'I understand' }))
   expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Pulsatilla keynotes?')
 })
 

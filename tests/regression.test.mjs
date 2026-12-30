@@ -64,34 +64,48 @@ test('firebase.json rewrites point to generated HTML files in dist/', () => {
 test('interactive controls retain explicit focus-visible outlines and forced-colors borders', () => {
   const headerSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'SiteHeader.tsx'), 'utf8')
   const footerSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'SiteFooter.tsx'), 'utf8')
-  const chatCss = fs.readFileSync(path.join(rootDir, 'src', 'web', 'styles.css'), 'utf8')
+  const indexCss = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
 
   assert.match(headerSrc, /focus-visible:outline-2/)
   assert.match(footerSrc, /focus-visible:outline-2/)
   assert.match(headerSrc, /forced-colors:border-\[ButtonText\]/)
-  assert.match(chatCss, /:focus-visible/)
-  assert.match(chatCss, /forced-colors:\s*active/)
+  assert.match(indexCss, /:focus-visible/)
+  assert.match(indexCss, /forced-colors:\s*active/)
 })
 
 test('dark-only black palette meets WCAG AA 4.5:1 contrast, stays neutral, and print styles force light colors', () => {
   const css = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
-  const tokens = fs.readFileSync(path.join(rootDir, 'src', 'web', 'tokens.css'), 'utf8')
-  const subtleMatch = css.match(/:root\s*\{[\s\S]*?--hr-text-subtle:\s*#([0-9a-f]{6})/i)
-  const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hr-canvas:\s*#([0-9a-f]{6})/i)
-  assert.ok(subtleMatch && canvasMatch, 'Expected --hr-text-subtle and --hr-canvas hex tokens in :root')
+  const subtleMatch = css.match(/--moss-text-subtle:\s*#([0-9a-f]{6})/i)
+  const canvasMatch = css.match(/--background:\s*#([0-9a-f]{6})/i)
+  assert.ok(subtleMatch && canvasMatch, 'Expected --moss-text-subtle and --background hex tokens in :root')
   assert.equal(canvasMatch[1].toUpperCase(), '000000')
-  assert.match(tokens, /--moss-bg:\s*#000000;/i)
-  for (const [source, names] of [
-    [tokens, ['--moss-bg', '--moss-sunken', '--moss-surface', '--moss-raised', '--moss-hover', '--moss-selected', '--moss-border', '--moss-border-strong']],
-    [css, ['--hr-canvas', '--hr-surface', '--hr-surface-raised', '--hr-surface-sunken', '--hr-border', '--hr-border-strong']],
+  assert.match(css, /--moss-bg:\s*#000000;/i)
+  for (const name of [
+    '--background',
+    '--card',
+    '--popover',
+    '--secondary',
+    '--muted',
+    '--accent',
+    '--border',
+    '--input',
+    '--sidebar',
+    '--sidebar-accent',
+    '--sidebar-border',
+    '--moss-bg',
+    '--moss-sunken',
+    '--moss-surface',
+    '--moss-raised',
+    '--moss-hover',
+    '--moss-selected',
+    '--moss-border',
+    '--moss-border-strong',
   ]) {
-    for (const name of names) {
-      const match = source.match(new RegExp(`${name}:\\s*#([0-9a-f]{6})`, 'i'))
-      assert.ok(match, `Expected hex token ${name}`)
-      const hex = match[1].toUpperCase()
-      assert.equal(hex.slice(0, 2), hex.slice(2, 4), `${name} should be neutral without tint, got #${hex}`)
-      assert.equal(hex.slice(2, 4), hex.slice(4, 6), `${name} should be neutral without tint, got #${hex}`)
-    }
+    const match = css.match(new RegExp(`${name}:\\s*#([0-9a-f]{6})`, 'i'))
+    assert.ok(match, `Expected hex token ${name}`)
+    const hex = match[1].toUpperCase()
+    assert.equal(hex.slice(0, 2), hex.slice(2, 4), `${name} should be neutral without tint, got #${hex}`)
+    assert.equal(hex.slice(2, 4), hex.slice(4, 6), `${name} should be neutral without tint, got #${hex}`)
   }
   const lum = (hex) => {
     const [r, g, b] = [0, 2, 4]
@@ -102,7 +116,7 @@ test('dark-only black palette meets WCAG AA 4.5:1 contrast, stays neutral, and p
   const l1 = lum(canvasMatch[1])
   const l2 = lum(subtleMatch[1])
   const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-  assert.ok(ratio >= 4.5, `Expected --hr-text-subtle contrast >= 4.5, got ${ratio.toFixed(2)}`)
+  assert.ok(ratio >= 4.5, `Expected --moss-text-subtle contrast >= 4.5, got ${ratio.toFixed(2)}`)
   assert.match(css, /@media print/)
 })
 
@@ -157,8 +171,8 @@ test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, no Android Play 
 })
 
 test('chat prose includes italic correction for synthetic Manrope oblique', () => {
-  const chatCss = fs.readFileSync(path.join(rootDir, 'src', 'web', 'styles.css'), 'utf8')
-  assert.match(chatCss, /\.hr-chat\s+\.prose\s+em\s*\{[^}]*padding-right:/)
+  const indexCss = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
+  assert.match(indexCss, /\.chat-prose\s+em\s*\{[^}]*padding-right:/)
 })
 
 test('public copy and metadata stay positioned as an educational book reference tool', () => {

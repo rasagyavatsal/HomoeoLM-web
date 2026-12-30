@@ -3,11 +3,21 @@
 export function LegalLinks() {
   return (
     <>
-      <a href="/terms" target="_blank" rel="noopener">
+      <a
+        href="/terms"
+        target="_blank"
+        rel="noopener"
+        className="text-primary underline underline-offset-2 hover:text-moss-primary-hover"
+      >
         Terms of Use
       </a>{' '}
       and{' '}
-      <a href="/privacy" target="_blank" rel="noopener">
+      <a
+        href="/privacy"
+        target="_blank"
+        rel="noopener"
+        className="text-primary underline underline-offset-2 hover:text-moss-primary-hover"
+      >
         Privacy Policy
       </a>
     </>

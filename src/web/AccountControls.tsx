@@ -1,21 +1,32 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, type ReactNode, useState } from 'react'
+import {
+  CreditCardIcon,
+  FileTextIcon,
+  LogInIcon,
+  LogOutIcon,
+  MailIcon,
+  ShieldIcon,
+  Trash2Icon,
+  UserIcon,
+} from 'lucide-react'
 
+import { Alert } from '@/components/ui/alert'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { RoutePath } from '@/lib/router'
+import { cn } from '@/lib/utils'
 import { version } from '../../package.json'
 import { errorMessage } from './api.ts'
 import type { Account } from './auth.ts'
 import type { BillingStatus } from './contracts.ts'
 import { Dialog } from './Dialog.tsx'
-import {
-  CreditCardIcon,
-  DocumentIcon,
-  MailIcon,
-  ShieldIcon,
-  SignInIcon,
-  SignOutIcon,
-  TrashIcon,
-  UserIcon,
-} from './icons.tsx'
 
 interface AccountControlsProps {
   /** The signed-in account, null when signed out, or undefined while that is unknown. */
@@ -61,7 +72,7 @@ export function AccountControls({
   const activeBilling = !isGuest && account.verified && billing?.enabled ? billing : null
   const showBillingLink = billingEnabled || Boolean(activeBilling)
   const label = isGuest ? 'Guest' : (account.email ?? account.name ?? 'Signed in')
-  const avatar = isGuest ? <UserIcon /> : label.slice(0, 1).toUpperCase()
+  const avatar = isGuest ? <UserIcon className="size-4" /> : label.slice(0, 1).toUpperCase()
 
   const navigateBilling = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
@@ -79,29 +90,13 @@ export function AccountControls({
         billing={activeBilling}
         showBillingLink={showBillingLink}
         onNavigateBilling={navigateBilling}
-      >
-        {isGuest ? (
-          onSignIn ? (
-            <button type="button" role="menuitem" className="menu-item" onClick={onSignIn}>
-              <SignInIcon /> Sign in to sync chats
-            </button>
-          ) : null
-        ) : (
-          <>
-            {!account.verified && (
-              <button type="button" role="menuitem" className="menu-item" onClick={onResendVerification}>
-                <MailIcon /> Resend verification email
-              </button>
-            )}
-            <button type="button" role="menuitem" className="menu-item" onClick={onSignOut}>
-              <SignOutIcon /> Sign out
-            </button>
-            <button type="button" role="menuitem" className="menu-item menu-item-danger" onClick={() => setDeleting(true)}>
-              <TrashIcon /> Delete account…
-            </button>
-          </>
-        )}
-      </AccountMenu>
+        isGuest={isGuest}
+        verified={!isGuest && account.verified}
+        onSignIn={onSignIn}
+        onSignOut={onSignOut}
+        onResendVerification={onResendVerification}
+        onRequestDelete={() => setDeleting(true)}
+      />
       {deleting && (
         <DeleteAccountDialog
           showBillingLink={showBillingLink}
@@ -114,7 +109,7 @@ export function AccountControls({
   )
 }
 
-function PlanSummary({ billing }: { billing: BillingStatus }) {
+function PlanSummary({ billing, bordered = false }: { billing: BillingStatus; bordered?: boolean }) {
   const planName = billing.plan === 'pro' ? 'Pro' : 'Free'
   const usageText =
     billing.usage.limit === null
@@ -122,19 +117,49 @@ function PlanSummary({ billing }: { billing: BillingStatus }) {
       : `${billing.usage.used} / ${billing.usage.limit} questions`
 
   return (
-    <div className="account-plan">
-      <p className="account-plan-title" data-pro={billing.plan === 'pro' || undefined}>
+    <div
+      className={cn(
+        'flex flex-col gap-0.5 px-2 py-2',
+        bordered && 'rounded-[10px] border border-border bg-card p-3',
+      )}
+    >
+      <p
+        className={cn(
+          'text-[0.8125rem] font-semibold text-foreground',
+          billing.plan === 'pro' && 'text-moss-gold',
+        )}
+        data-pro={billing.plan === 'pro' || undefined}
+      >
         {planName} plan
       </p>
-      <p className="account-plan-usage">{usageText}</p>
+      <p className="text-xs text-muted-foreground">{usageText}</p>
       {billing.cancelAtPeriodEnd && billing.currentPeriodEnd && (
-        <p className="account-plan-meta">Ends {formatDate(billing.currentPeriodEnd)}</p>
+        <p className="text-xs text-muted-foreground">Ends {formatDate(billing.currentPeriodEnd)}</p>
       )}
     </div>
   )
 }
 
-/** The profile, which opens a popup menu on wide screens and a full Settings dialog on compact screens. */
+function ProfileAvatar({ avatar, guest }: { avatar: ReactNode; guest: boolean }) {
+  return (
+    <Avatar size="sm" className="size-7 shrink-0 after:hidden" aria-hidden="true">
+      <AvatarFallback
+        data-guest={guest || undefined}
+        className={cn(
+          'text-xs font-semibold',
+          guest ? 'bg-moss-selected text-muted-foreground' : 'bg-moss-primary-soft text-primary',
+        )}
+      >
+        {avatar}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
+
+const settingsItemClass =
+  'flex min-h-9 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[0.8125rem] text-foreground transition-colors hover:bg-moss-selected focus-visible:bg-moss-selected focus-visible:outline-none [&_svg]:size-4 [&_svg]:text-muted-foreground'
+
+/** The profile: opens a shadcn DropdownMenu on wide screens and a Settings Dialog on compact screens. */
 function AccountMenu({
   label,
   avatar,
@@ -143,7 +168,12 @@ function AccountMenu({
   billing,
   showBillingLink,
   onNavigateBilling,
-  children,
+  isGuest,
+  verified,
+  onSignIn,
+  onSignOut,
+  onResendVerification,
+  onRequestDelete,
 }: {
   label: string
   avatar: ReactNode
@@ -152,159 +182,246 @@ function AccountMenu({
   billing: BillingStatus | null
   showBillingLink: boolean
   onNavigateBilling: (event: MouseEvent<HTMLAnchorElement>) => void
-  children: ReactNode
+  isGuest: boolean
+  verified: boolean
+  onSignIn: (() => void) | undefined
+  onSignOut: () => void
+  onResendVerification: () => void
+  onRequestDelete: () => void
 }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const hasAccountActions = !isGuest || Boolean(onSignIn)
 
-  useEffect(() => {
-    if (!open || compact) return
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-    const dismiss = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', dismiss)
-    return () => document.removeEventListener('pointerdown', dismiss)
-  }, [open, compact])
+  const triggerClass =
+    'flex w-full items-center justify-start gap-2 rounded-[10px] px-1.5 py-1.5 text-left text-[0.8125rem] font-medium text-foreground hover:bg-moss-hover hover:text-foreground aria-expanded:bg-moss-hover dark:hover:bg-moss-hover'
 
-  function close() {
-    setOpen(false)
-    trigger.current?.focus()
-  }
+  if (compact) {
+    return (
+      <>
+        <Button
+          type="button"
+          variant="ghost"
+          className={triggerClass}
+          onClick={() => setDialogOpen((value) => !value)}
+          aria-haspopup="dialog"
+          aria-expanded={dialogOpen}
+          title={label}
+        >
+          <ProfileAvatar avatar={avatar} guest={guest} />
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        </Button>
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      close()
-      return
-    }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    event.preventDefault()
-    const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
-    const step = event.key === 'ArrowDown' ? 1 : -1
-    const index = items.indexOf(document.activeElement as HTMLElement)
-    items.at((index + step) % items.length)?.focus()
+        {dialogOpen && (
+          <Dialog title="Settings" onClose={() => setDialogOpen(false)}>
+            <div
+              className="flex flex-col gap-4"
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('[role="menuitem"]')) setDialogOpen(false)
+              }}
+            >
+              <div className="flex items-center gap-3 rounded-[10px] border border-border bg-card p-3">
+                <ProfileAvatar avatar={avatar} guest={guest} />
+                <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium">{label}</span>
+              </div>
+
+              {billing && (
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-moss-subtle">Plan</h3>
+                  <PlanSummary billing={billing} bordered />
+                </div>
+              )}
+
+              {hasAccountActions && (
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-moss-subtle">Account</h3>
+                  <div
+                    className="flex flex-col rounded-[10px] border border-border bg-card p-1"
+                    role="menu"
+                    aria-label="Account"
+                  >
+                    {isGuest ? (
+                      onSignIn ? (
+                        <button type="button" role="menuitem" className={settingsItemClass} onClick={onSignIn}>
+                          <LogInIcon /> Sign in to sync chats
+                        </button>
+                      ) : null
+                    ) : (
+                      <>
+                        {!verified && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={settingsItemClass}
+                            onClick={onResendVerification}
+                          >
+                            <MailIcon /> Resend verification email
+                          </button>
+                        )}
+                        <button type="button" role="menuitem" className={settingsItemClass} onClick={onSignOut}>
+                          <LogOutIcon /> Sign out
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={cn(
+                            settingsItemClass,
+                            'text-destructive hover:bg-moss-danger-soft focus-visible:bg-moss-danger-soft [&_svg]:text-destructive',
+                          )}
+                          onClick={onRequestDelete}
+                        >
+                          <Trash2Icon /> Delete account…
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2">
+                <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-moss-subtle">About</h3>
+                <div
+                  className="flex flex-col rounded-[10px] border border-border bg-card p-1"
+                  role="menu"
+                  aria-label="About"
+                >
+                  {showBillingLink && (
+                    <a
+                      href="/billing"
+                      role="menuitem"
+                      className={cn(settingsItemClass, 'no-underline')}
+                      onClick={(event) => {
+                        onNavigateBilling(event)
+                        setDialogOpen(false)
+                      }}
+                    >
+                      <CreditCardIcon /> Plans &amp; billing
+                    </a>
+                  )}
+                  <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener"
+                    role="menuitem"
+                    className={cn(settingsItemClass, 'no-underline')}
+                  >
+                    <FileTextIcon /> Terms of Use
+                  </a>
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener"
+                    role="menuitem"
+                    className={cn(settingsItemClass, 'no-underline')}
+                  >
+                    <ShieldIcon /> Privacy Policy
+                  </a>
+                </div>
+              </div>
+
+              <div role="none" className="pt-1 text-center text-xs text-moss-subtle">
+                v{version}
+              </div>
+            </div>
+          </Dialog>
+        )}
+      </>
+    )
   }
 
   return (
-    <div className="account" ref={root}>
-      <button
-        ref={trigger}
-        type="button"
-        className="account-trigger"
-        onClick={() => setOpen((value) => !value)}
-        aria-haspopup={compact ? 'dialog' : 'menu'}
-        aria-expanded={open}
-        title={label}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" className={triggerClass} title={label}>
+          <ProfileAvatar avatar={avatar} guest={guest} />
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        aria-label="Account"
+        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-[10px] border border-border bg-popover p-1 text-popover-foreground shadow-[0_2px_8px_rgb(0_0_0_/_0.4),0_10px_28px_rgb(0_0_0_/_0.45)] ring-0"
       >
-        <span className="account-avatar" data-guest={guest || undefined} aria-hidden="true">
-          {avatar}
-        </span>
-        <span className="account-name">{label}</span>
-      </button>
-      {open && compact && (
-        <Dialog title="Settings" onClose={close}>
-          <div
-            className="settings-content"
-            onClick={(event) => {
-              if ((event.target as HTMLElement).closest('[role="menuitem"]')) setOpen(false)
-            }}
+        {billing && (
+          <>
+            <PlanSummary billing={billing} />
+            <DropdownMenuSeparator />
+          </>
+        )}
+
+        {showBillingLink && (
+          <DropdownMenuItem
+            asChild
+            className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] focus:bg-moss-selected [&_svg]:text-muted-foreground"
           >
-            <div className="settings-profile">
-              <span className="account-avatar" data-guest={guest || undefined} aria-hidden="true">
-                {avatar}
-              </span>
-              <span className="account-name">{label}</span>
-            </div>
-
-            {billing && (
-              <div className="settings-section">
-                <h3 className="eyebrow">Plan</h3>
-                <PlanSummary billing={billing} />
-              </div>
-            )}
-
-            {children && (
-              <div className="settings-section">
-                <h3 className="eyebrow">Account</h3>
-                <div className="settings-list" role="menu" aria-label="Account">
-                  {children}
-                </div>
-              </div>
-            )}
-
-            <div className="settings-section">
-              <h3 className="eyebrow">About</h3>
-              <div className="settings-list" role="menu" aria-label="About">
-                {showBillingLink && (
-                  <a
-                    href="/billing"
-                    role="menuitem"
-                    className="menu-item"
-                    onClick={(event) => {
-                      onNavigateBilling(event)
-                      setOpen(false)
-                    }}
-                  >
-                    <CreditCardIcon /> Plans &amp; billing
-                  </a>
-                )}
-                <a href="/terms" target="_blank" rel="noopener" role="menuitem" className="menu-item">
-                  <DocumentIcon /> Terms of Use
-                </a>
-                <a href="/privacy" target="_blank" rel="noopener" role="menuitem" className="menu-item">
-                  <ShieldIcon /> Privacy Policy
-                </a>
-              </div>
-            </div>
-
-            <div role="none" className="menu-version">
-              v{version}
-            </div>
-          </div>
-        </Dialog>
-      )}
-      {open && !compact && (
-        // Choosing any item closes the menu.
-        <div
-          ref={menu}
-          className="account-menu"
-          role="menu"
-          aria-label="Account"
-          onKeyDown={onKeyDown}
-          onClick={(event) => (event.target as HTMLElement).closest('[role="menuitem"]') && setOpen(false)}
-        >
-          {billing && (
-            <>
-              <PlanSummary billing={billing} />
-              <div role="separator" className="menu-separator" />
-            </>
-          )}
-          {showBillingLink && (
-            <a href="/billing" role="menuitem" className="menu-item" onClick={onNavigateBilling}>
+            <a href="/billing" onClick={onNavigateBilling}>
               <CreditCardIcon /> Plans &amp; billing
             </a>
-          )}
-          <a href="/terms" target="_blank" rel="noopener" role="menuitem" className="menu-item">
-            <DocumentIcon /> Terms of Use
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          asChild
+          className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] focus:bg-moss-selected [&_svg]:text-muted-foreground"
+        >
+          <a href="/terms" target="_blank" rel="noopener">
+            <FileTextIcon /> Terms of Use
           </a>
-          <a href="/privacy" target="_blank" rel="noopener" role="menuitem" className="menu-item">
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          asChild
+          className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] focus:bg-moss-selected [&_svg]:text-muted-foreground"
+        >
+          <a href="/privacy" target="_blank" rel="noopener">
             <ShieldIcon /> Privacy Policy
           </a>
-          {children && (
-            <>
-              <div role="separator" className="menu-separator" />
-              {children}
-            </>
-          )}
-          <div role="none" className="menu-version">
-            v{version}
-          </div>
+        </DropdownMenuItem>
+
+        {hasAccountActions && (
+          <>
+            <DropdownMenuSeparator />
+            {isGuest ? (
+              onSignIn ? (
+                <DropdownMenuItem
+                  onSelect={onSignIn}
+                  className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] focus:bg-moss-selected [&_svg]:text-muted-foreground"
+                >
+                  <LogInIcon /> Sign in to sync chats
+                </DropdownMenuItem>
+              ) : null
+            ) : (
+              <>
+                {!verified && (
+                  <DropdownMenuItem
+                    onSelect={onResendVerification}
+                    className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] focus:bg-moss-selected [&_svg]:text-muted-foreground"
+                  >
+                    <MailIcon /> Resend verification email
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  onSelect={onSignOut}
+                  className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] focus:bg-moss-selected [&_svg]:text-muted-foreground"
+                >
+                  <LogOutIcon /> Sign out
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={onRequestDelete}
+                  className="min-h-9 rounded-[6px] px-2 text-[0.8125rem] text-destructive focus:bg-moss-danger-soft focus:text-destructive dark:focus:bg-moss-danger-soft"
+                >
+                  <Trash2Icon /> Delete account…
+                </DropdownMenuItem>
+              </>
+            )}
+          </>
+        )}
+
+        <div role="none" className="px-2 pt-1.5 pb-0.5 text-center text-xs text-moss-subtle">
+          v{version}
         </div>
-      )}
-    </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -342,7 +459,7 @@ function DeleteAccountDialog({
         if (!working) onClose()
       }}
     >
-      <p className="dialog-note">
+      <p className="text-xs leading-[1.4] text-muted-foreground">
         If you have an active subscription, cancel it{' '}
         {showBillingLink ? (
           <a
@@ -360,17 +477,32 @@ function DeleteAccountDialog({
         first so it does not renew.
       </p>
       {error && (
-        <p className="form-error" role="alert">
+        <Alert
+          variant="destructive"
+          className="rounded-[10px] border-moss-danger-border bg-moss-danger-soft px-3 py-2 text-[0.8125rem] text-destructive"
+        >
           {error}
-        </p>
+        </Alert>
       )}
-      <div className="dialog-actions">
-        <button type="button" className="button button-quiet" onClick={onClose} disabled={working}>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="rounded-[10px] hover:bg-moss-selected"
+          onClick={onClose}
+          disabled={working}
+        >
           Cancel
-        </button>
-        <button type="button" className="button button-danger" onClick={() => void confirm()} disabled={working}>
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          className="rounded-[10px] bg-destructive text-destructive-foreground hover:bg-moss-danger-hover dark:bg-destructive dark:hover:bg-moss-danger-hover"
+          onClick={() => void confirm()}
+          disabled={working}
+        >
           {working ? 'Deleting…' : 'Delete account'}
-        </button>
+        </Button>
       </div>
     </Dialog>
   )

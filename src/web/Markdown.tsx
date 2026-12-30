@@ -26,7 +26,7 @@ if (typeof document !== 'undefined') {
 /** Markdown with GFM table support, shown as plain text until the renderer has loaded. */
 export function Markdown(props: Options) {
   return (
-    <Suspense fallback={<div className="markdown-pending">{props.children}</div>}>
+    <Suspense fallback={<div className="whitespace-pre-wrap">{props.children}</div>}>
       <LazyMarkdown {...props} />
     </Suspense>
   )

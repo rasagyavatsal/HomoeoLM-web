@@ -15,8 +15,15 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth'
-import { type FormEvent, type MouseEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, type MouseEvent, useCallback, useEffect, useId, useState } from 'react'
+import { ArrowLeftIcon } from 'lucide-react'
 
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { CONTACT_EMAIL } from '@/data/content'
 import {
   ApiError,
@@ -30,6 +37,7 @@ import {
 } from '@/lib/billing'
 import type { RoutePath } from '@/lib/router'
 import { authErrorMessage, clearPendingMergeToken, rememberPendingMergeToken } from '@/web/auth.ts'
+import { GoogleMark } from '@/web/icons.tsx'
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -38,16 +46,9 @@ function formatDate(iso: string | null): string {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-const cardClass =
-  'rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface-raised)] p-6 md:p-7'
-const primaryButtonClass =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] bg-[var(--hr-accent)] px-5 py-2.5 text-[14.5px] font-semibold text-[var(--hr-text-on-accent)] transition-colors hover:bg-[var(--hr-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border forced-colors:border-[ButtonText]'
-const secondaryButtonClass =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--hr-border-strong)] bg-[var(--hr-surface)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--hr-text)] transition-colors hover:bg-[var(--hr-surface-sunken)] disabled:cursor-not-allowed disabled:opacity-60 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border forced-colors:border-[ButtonText]'
-const inputClass =
-  'w-full rounded-[10px] border border-[var(--hr-border-strong)] bg-[var(--hr-surface)] px-3.5 py-2.5 text-[15px] text-[var(--hr-text)] placeholder:text-[var(--hr-text-subtle)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]'
-
 export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => void } = {}) {
+  const emailId = useId()
+  const passwordId = useId()
   const [loadingConfig, setLoadingConfig] = useState(true)
   const [billingEnabled, setBillingEnabled] = useState(false)
   const [auth, setAuth] = useState<Auth | null>(null)
@@ -89,22 +90,25 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     })
   }, [auth])
 
-  const loadStatus = useCallback(async (signedInUser: User): Promise<{ ok: true; status: BillingStatus } | { ok: false; retryable: boolean }> => {
-    setLoadingStatus(true)
-    setError(null)
-    try {
-      const token = await freshIdToken(signedInUser)
-      const next = await fetchBillingStatus(token)
-      setStatus(next)
-      return { ok: true, status: next }
-    } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.message : 'Unable to load your subscription status.')
-      const retryable = !(err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status >= 500))
-      return { ok: false, retryable }
-    } finally {
-      setLoadingStatus(false)
-    }
-  }, [])
+  const loadStatus = useCallback(
+    async (signedInUser: User): Promise<{ ok: true; status: BillingStatus } | { ok: false; retryable: boolean }> => {
+      setLoadingStatus(true)
+      setError(null)
+      try {
+        const token = await freshIdToken(signedInUser)
+        const next = await fetchBillingStatus(token)
+        setStatus(next)
+        return { ok: true, status: next }
+      } catch (err: unknown) {
+        setError(err instanceof ApiError ? err.message : 'Unable to load your subscription status.')
+        const retryable = !(err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status >= 500))
+        return { ok: false, retryable }
+      } finally {
+        setLoadingStatus(false)
+      }
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!user || !user.emailVerified) {
@@ -297,6 +301,11 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setNotice(null)
   }
 
+  const primaryButtonClass =
+    'min-h-11 rounded-[10px] bg-primary px-5 text-[14.5px] font-semibold text-primary-foreground hover:bg-moss-primary-hover forced-colors:border forced-colors:border-[ButtonText]'
+  const secondaryButtonClass =
+    'min-h-11 rounded-[10px] border-moss-border-strong bg-card px-5 text-[14.5px] font-medium text-foreground hover:bg-moss-sunken dark:border-moss-border-strong dark:bg-card dark:hover:bg-moss-sunken forced-colors:border forced-colors:border-[ButtonText]'
+
   return (
     <main className="flex-1 px-5 pt-10 pb-20 md:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
@@ -304,301 +313,333 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           <a
             href="/"
             onClick={handleBack}
-            className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-[var(--hr-accent-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+            className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-primary no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            ← Back to chat
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            Back to chat
           </a>
-          <h1 className="font-brand text-[clamp(2.1rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
+          <h1 className="font-brand text-[clamp(2.1rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-foreground">
             Plans &amp; billing
           </h1>
-          <p className="max-w-[40rem] text-[16px] leading-[1.6] text-[var(--hr-text-muted)]">
+          <p className="max-w-[40rem] text-[16px] leading-[1.6] text-muted-foreground">
             Sign in to manage your HomoeoLM plan and monthly allowance. Payments are processed by
             Dodo Payments as Merchant of Record.
           </p>
         </header>
 
         {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-[#5f2b27] bg-[#331B1A] px-4 py-3 text-[14.5px] text-[#F28B82]"
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-moss-danger-border bg-moss-danger-soft px-4 py-3 text-[14.5px] text-destructive"
           >
             {error}
-          </div>
+          </Alert>
         )}
 
         {notice && (
-          <div
+          <Alert
             role="status"
-            className="rounded-xl border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-4 py-3 text-[14.5px] text-[var(--hr-accent-text)]"
+            className="rounded-xl border-moss-primary-border bg-moss-primary-soft px-4 py-3 text-[14.5px] text-primary"
           >
             {notice}
-          </div>
+          </Alert>
         )}
 
         <section aria-label="Plans" className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div className={cardClass}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">Free</h2>
-              <span className="text-[15px] font-semibold text-[var(--hr-text-muted)]">₹0</span>
-            </div>
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
-              Try HomoeoLM on reference questions each month.
-            </p>
-            <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-text-subtle)]">
-              <li>15 questions per month</li>
-              <li>Full multi-book analysis across all five classical texts</li>
-              <li>Synced chat history across devices</li>
-            </ul>
-          </div>
+          <Card className="rounded-2xl border border-border bg-popover py-6 shadow-none ring-0 md:py-7">
+            <CardHeader className="px-6 md:px-7">
+              <CardTitle className="font-brand text-xl font-semibold text-foreground">Free</CardTitle>
+              <CardAction>
+                <Badge
+                  variant="secondary"
+                  className="h-auto rounded-full bg-card px-2.5 py-0.5 text-[14px] font-semibold text-muted-foreground"
+                >
+                  ₹0
+                </Badge>
+              </CardAction>
+              <CardDescription className="pt-1 text-[14.5px] leading-[1.55] text-muted-foreground">
+                Try HomoeoLM on reference questions each month.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-6 md:px-7">
+              <ul className="list-disc space-y-2 pl-5 text-[14.5px] text-muted-foreground marker:text-moss-subtle">
+                <li>15 questions per month</li>
+                <li>Full multi-book analysis across all five classical texts</li>
+                <li>Synced chat history across devices</li>
+              </ul>
+            </CardContent>
+          </Card>
 
-          <div
-            className={`${cardClass} border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)]/50`}
-          >
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">Pro</h2>
-              <span className="text-[15px] font-semibold text-[var(--hr-gold)]">
-                {priceLabel}
-              </span>
-            </div>
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
-              Built for everyday reference across all five classical homoeopathic texts.
-            </p>
-            <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-accent-text)]">
-              <li>Unlimited questions (fair-use)</li>
-              <li>Full multi-book analysis across all five classical texts</li>
-              <li>Cancel anytime; access continues through the paid period</li>
-            </ul>
-          </div>
+          <Card className="rounded-2xl border border-moss-primary-border bg-moss-primary-soft/50 py-6 shadow-none ring-0 md:py-7">
+            <CardHeader className="px-6 md:px-7">
+              <CardTitle className="font-brand text-xl font-semibold text-foreground">Pro</CardTitle>
+              <CardAction>
+                <Badge
+                  variant="outline"
+                  className="h-auto rounded-full border-moss-gold-border bg-moss-gold-soft px-2.5 py-0.5 text-[14px] font-semibold text-moss-gold"
+                >
+                  {priceLabel}
+                </Badge>
+              </CardAction>
+              <CardDescription className="pt-1 text-[14.5px] leading-[1.55] text-muted-foreground">
+                Built for everyday reference across all five classical homoeopathic texts.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-6 md:px-7">
+              <ul className="list-disc space-y-2 pl-5 text-[14.5px] text-muted-foreground marker:text-primary">
+                <li>Unlimited questions (fair-use)</li>
+                <li>Full multi-book analysis across all five classical texts</li>
+                <li>Cancel anytime; access continues through the paid period</li>
+              </ul>
+            </CardContent>
+          </Card>
         </section>
 
-        <section aria-label="Your account" className={cardClass}>
-          {loadingConfig ? (
-            <p className="text-[15px] text-[var(--hr-text-muted)]">Loading account settings…</p>
-          ) : !auth ? (
-            <p className="text-[15px] text-[var(--hr-text-muted)]">
-              Billing sign-in is not configured yet. Contact{' '}
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                className="text-[var(--hr-accent-text)] underline underline-offset-3"
-              >
-                {CONTACT_EMAIL}
-              </a>{' '}
-              for help.
-            </p>
-          ) : !user ? (
-            <div className="max-w-md space-y-5">
-              <div>
-                <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">
-                  {mode === 'signup'
-                    ? 'Create your account'
-                    : mode === 'reset'
-                      ? 'Reset password'
-                      : 'Sign in to manage billing'}
-                </h2>
-                <p className="mt-1 text-[14px] text-[var(--hr-text-muted)]">
-                  Sign in with your Google or email account.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={handleGoogleSignIn}
-                className={`${secondaryButtonClass} w-full`}
-              >
-                Continue with Google
-              </button>
-
-              <form onSubmit={handleEmailSubmit} className="space-y-3">
-                <label className="block space-y-1.5 text-[13.5px] font-medium text-[var(--hr-text)]">
-                  Email
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    className={inputClass}
-                  />
-                </label>
-
-                {mode !== 'reset' && (
-                  <label className="block space-y-1.5 text-[13.5px] font-medium text-[var(--hr-text)]">
-                    Password
-                    <input
-                      type="password"
-                      required
-                      minLength={mode === 'signup' ? 6 : undefined}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                      className={inputClass}
-                    />
-                  </label>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busyAction !== null}
-                  className={`${primaryButtonClass} w-full`}
-                >
-                  {mode === 'signup'
-                    ? 'Create account'
-                    : mode === 'reset'
-                      ? 'Send reset link'
-                      : 'Sign in'}
-                </button>
-              </form>
-
-              <div className="flex flex-wrap gap-4 text-[13.5px] text-[var(--hr-accent-text)]">
-                {mode !== 'signin' && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('signin')}
-                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
-                  >
-                    Sign in instead
-                  </button>
-                )}
-                {mode !== 'signup' && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('signup')}
-                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
-                  >
-                    Create account
-                  </button>
-                )}
-                {mode !== 'reset' && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('reset')}
-                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
-                  >
-                    Forgot password?
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : !user.emailVerified ? (
-            <div className="space-y-4">
-              <p className="text-[15px] text-[var(--hr-text)]">
-                Signed in as <strong>{user.email}</strong>. Verify your email address to view your
-                plan or subscribe.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={handleRefreshVerification}
-                  className={primaryButtonClass}
-                >
-                  I verified my email
-                </button>
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={handleResendVerification}
-                  className={secondaryButtonClass}
-                >
-                  Resend verification email
-                </button>
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={handleSignOut}
-                  className={secondaryButtonClass}
-                >
-                  Sign out
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[13px] text-[var(--hr-text-subtle)]">Signed in as</p>
-                  <p className="text-[15.5px] font-semibold text-[var(--hr-text)]">{user.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className={secondaryButtonClass}
-                >
-                  Sign out
-                </button>
-              </div>
-
-              {loadingStatus && !status ? (
-                <p className="text-[15px] text-[var(--hr-text-muted)]">Checking your plan…</p>
-              ) : !billingEnabled || (status && !status.enabled) ? (
-                <p className="text-[15px] text-[var(--hr-text-muted)]">
-                  Paid subscriptions are not open yet on this environment. Check back soon or write
-                  to{' '}
-                  <a
-                    href={`mailto:${CONTACT_EMAIL}`}
-                    className="text-[var(--hr-accent-text)] underline underline-offset-3"
-                  >
+        <section aria-label="Your account">
+          <Card className="rounded-2xl border border-border bg-popover py-6 shadow-none ring-0 md:py-7">
+            <CardContent className="px-6 md:px-7">
+              {loadingConfig ? (
+                <p className="text-[15px] text-muted-foreground">Loading account settings…</p>
+              ) : !auth ? (
+                <p className="text-[15px] text-muted-foreground">
+                  Billing sign-in is not configured yet. Contact{' '}
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline underline-offset-3">
                     {CONTACT_EMAIL}
-                  </a>
-                  .
+                  </a>{' '}
+                  for help.
                 </p>
-              ) : status ? (
-                <>
-                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Current plan</p>
-                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
-                        {isPro ? 'Pro' : 'Free'}
-                      </p>
-                      {status.cancelAtPeriodEnd && status.currentPeriodEnd && (
-                        <p className="mt-1 text-[12.5px] text-[var(--hr-text-muted)]">
-                          Ends {formatDate(status.currentPeriodEnd)}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Monthly questions</p>
-                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
-                        {status.usage.limit === null
-                          ? 'Unlimited'
-                          : `${status.usage.used} / ${status.usage.limit}`}
-                      </p>
-                      <p className="mt-1 text-[12.5px] text-[var(--hr-text-muted)]">
-                        Resets {formatDate(status.usage.periodEnd)}
-                      </p>
-                    </div>
+              ) : !user ? (
+                <div className="max-w-md space-y-5">
+                  <div>
+                    <h2 className="font-brand text-xl font-semibold text-foreground">
+                      {mode === 'signup'
+                        ? 'Create your account'
+                        : mode === 'reset'
+                          ? 'Reset password'
+                          : 'Sign in to manage billing'}
+                    </h2>
+                    <p className="mt-1 text-[14px] text-muted-foreground">
+                      Sign in with your Google or email account.
+                    </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-3">
-                    {!isPro && (
-                      <button
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busyAction !== null}
+                    onClick={handleGoogleSignIn}
+                    className={`${secondaryButtonClass} w-full`}
+                  >
+                    <GoogleMark /> Continue with Google
+                  </Button>
+
+                  <FieldSeparator className="my-0 text-xs *:data-[slot=field-separator-content]:bg-popover *:data-[slot=field-separator-content]:text-moss-subtle">
+                    or with email
+                  </FieldSeparator>
+
+                  <form onSubmit={handleEmailSubmit}>
+                    <FieldGroup className="gap-3.5">
+                      <Field className="gap-1.5">
+                        <FieldLabel htmlFor={emailId} className="text-[13.5px] font-medium text-foreground">
+                          Email
+                        </FieldLabel>
+                        <Input
+                          id={emailId}
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(event) => setEmail(event.target.value)}
+                          placeholder="you@example.com"
+                          autoComplete="email"
+                          className="h-11 rounded-[10px] border-moss-border-strong bg-card px-3.5 text-[15px] text-foreground placeholder:text-moss-subtle dark:bg-card"
+                        />
+                      </Field>
+
+                      {mode !== 'reset' && (
+                        <Field className="gap-1.5">
+                          <FieldLabel htmlFor={passwordId} className="text-[13.5px] font-medium text-foreground">
+                            Password
+                          </FieldLabel>
+                          <Input
+                            id={passwordId}
+                            type="password"
+                            required
+                            minLength={mode === 'signup' ? 6 : undefined}
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                            className="h-11 rounded-[10px] border-moss-border-strong bg-card px-3.5 text-[15px] text-foreground placeholder:text-moss-subtle dark:bg-card"
+                          />
+                        </Field>
+                      )}
+
+                      <Button type="submit" disabled={busyAction !== null} className={`${primaryButtonClass} w-full`}>
+                        {mode === 'signup'
+                          ? 'Create account'
+                          : mode === 'reset'
+                            ? 'Send reset link'
+                            : 'Sign in'}
+                      </Button>
+                    </FieldGroup>
+                  </form>
+
+                  <div className="flex flex-wrap gap-4 text-[13.5px] text-primary">
+                    {mode !== 'signin' && (
+                      <Button
                         type="button"
-                        disabled={busyAction !== null}
-                        onClick={handleUpgrade}
-                        className={primaryButtonClass}
+                        variant="link"
+                        onClick={() => switchMode('signin')}
+                        className="h-auto p-0 text-[13.5px] text-primary underline underline-offset-3"
                       >
-                        {busyAction === 'checkout'
-                          ? 'Opening checkout…'
-                          : `Upgrade to Pro (${priceLabel})`}
-                      </button>
+                        Sign in instead
+                      </Button>
                     )}
-                    {status.canManage && (
-                      <button
+                    {mode !== 'signup' && (
+                      <Button
                         type="button"
-                        disabled={busyAction !== null}
-                        onClick={handleManage}
-                        className={secondaryButtonClass}
+                        variant="link"
+                        onClick={() => switchMode('signup')}
+                        className="h-auto p-0 text-[13.5px] text-primary underline underline-offset-3"
                       >
-                        {busyAction === 'portal' ? 'Opening portal…' : 'Manage subscription'}
-                      </button>
+                        Create account
+                      </Button>
+                    )}
+                    {mode !== 'reset' && (
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => switchMode('reset')}
+                        className="h-auto p-0 text-[13.5px] text-primary underline underline-offset-3"
+                      >
+                        Forgot password?
+                      </Button>
                     )}
                   </div>
-                </>
-              ) : null}
-            </div>
-          )}
+                </div>
+              ) : !user.emailVerified ? (
+                <div className="space-y-4">
+                  <p className="text-[15px] text-foreground">
+                    Signed in as <strong>{user.email}</strong>. Verify your email address to view your
+                    plan or subscribe.
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={handleRefreshVerification}
+                      className={primaryButtonClass}
+                    >
+                      I verified my email
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busyAction !== null}
+                      onClick={handleResendVerification}
+                      className={secondaryButtonClass}
+                    >
+                      Resend verification email
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busyAction !== null}
+                      onClick={handleSignOut}
+                      className={secondaryButtonClass}
+                    >
+                      Sign out
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[13px] text-moss-subtle">Signed in as</p>
+                      <p className="text-[15.5px] font-semibold text-foreground">{user.email}</p>
+                    </div>
+                    <Button type="button" variant="outline" onClick={handleSignOut} className={secondaryButtonClass}>
+                      Sign out
+                    </Button>
+                  </div>
+
+                  {loadingStatus && !status ? (
+                    <p className="text-[15px] text-muted-foreground">Checking your plan…</p>
+                  ) : !billingEnabled || (status && !status.enabled) ? (
+                    <p className="text-[15px] text-muted-foreground">
+                      Paid subscriptions are not open yet on this environment. Check back soon or write
+                      to{' '}
+                      <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline underline-offset-3">
+                        {CONTACT_EMAIL}
+                      </a>
+                      .
+                    </p>
+                  ) : status ? (
+                    <>
+                      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[12.5px] text-moss-subtle">Current plan</p>
+                          <div className="mt-0.5 flex items-center gap-2">
+                            <p className="text-[16px] font-semibold text-foreground">{isPro ? 'Pro' : 'Free'}</p>
+                            {isPro && (
+                              <Badge
+                                variant="outline"
+                                className="border-moss-gold-border bg-moss-gold-soft text-moss-gold"
+                              >
+                                Active
+                              </Badge>
+                            )}
+                          </div>
+                          {status.cancelAtPeriodEnd && status.currentPeriodEnd && (
+                            <p className="mt-1 text-[12.5px] text-muted-foreground">
+                              Ends {formatDate(status.currentPeriodEnd)}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-[12.5px] text-moss-subtle">Monthly questions</p>
+                          <p className="mt-0.5 text-[16px] font-semibold text-foreground">
+                            {status.usage.limit === null
+                              ? 'Unlimited'
+                              : `${status.usage.used} / ${status.usage.limit}`}
+                          </p>
+                          <p className="mt-1 text-[12.5px] text-muted-foreground">
+                            Resets {formatDate(status.usage.periodEnd)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-3">
+                        {!isPro && (
+                          <Button
+                            type="button"
+                            disabled={busyAction !== null}
+                            onClick={handleUpgrade}
+                            className={primaryButtonClass}
+                          >
+                            {busyAction === 'checkout'
+                              ? 'Opening checkout…'
+                              : `Upgrade to Pro (${priceLabel})`}
+                          </Button>
+                        )}
+                        {status.canManage && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busyAction !== null}
+                            onClick={handleManage}
+                            className={secondaryButtonClass}
+                          >
+                            {busyAction === 'portal' ? 'Opening portal…' : 'Manage subscription'}
+                          </Button>
+                        )}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </section>
       </div>
     </main>

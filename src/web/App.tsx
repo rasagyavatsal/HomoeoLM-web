@@ -1,6 +1,20 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { MenuIcon, SquarePenIcon, XIcon } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import type { RoutePath } from '@/lib/router'
+import { cn } from '@/lib/utils'
 import {
   type AnswerRatings,
   type BillingStatus,
@@ -15,7 +29,6 @@ import { AuthDialog, VerifyEmailDialog } from './AuthDialog.tsx'
 import { Composer, type ComposerHandle } from './Composer.tsx'
 import { type Conversation, newConversation, savedMessages } from './conversation.ts'
 import { Dialog } from './Dialog.tsx'
-import { CloseIcon, MenuIcon, NewChatIcon } from './icons.tsx'
 import {
   AccountLibrary,
   type ChatLibrary,
@@ -32,8 +45,6 @@ import { Thread } from './Thread.tsx'
 import { useChat } from './useChat.ts'
 import { feedbackFor, feedbackId, useFeedback } from './useFeedback.ts'
 import { Welcome } from './Welcome.tsx'
-import './tokens.css'
-import './styles.css'
 
 type SessionKind = 'guest' | 'anonymous' | 'unverified' | 'verified'
 
@@ -60,6 +71,8 @@ interface DeletedChat {
 interface ChatAppProps {
   onNavigate?: (to: RoutePath) => void
 }
+
+const SIDEBAR_STYLE = { '--sidebar-width': '17.5rem' } as CSSProperties
 
 export default function App({ onNavigate }: ChatAppProps = {}) {
   const local = useMemo(() => new LocalLibrary(), [])
@@ -356,7 +369,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
   }, [signedOut])
 
   return (
-    <div className="hr-chat">
+    <TooltipProvider delayDuration={300}>
+      <div className="h-dvh bg-background text-[0.9375rem] leading-[1.4] text-foreground">
       {signedIn && (
         <Workspace
           key={workspaceKey}
@@ -414,14 +428,14 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           title="Could not connect"
           description="HomoeoLM could not load account settings. Check your connection and try again."
         >
-          <button
+          <Button
             type="button"
-            className="button button-primary button-block"
+            className="h-11 w-full rounded-[10px] font-medium"
             onClick={() => setConfigAttempt((attempt) => attempt + 1)}
             data-autofocus
           >
             Try again
-          </button>
+          </Button>
         </Dialog>
       )}
       {signedOut && authOpen && auth && (
@@ -437,18 +451,65 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       )}
       {signedIn && <PractitionerNotice />}
       {(signedIn || (signedOut && !authOpen)) && notice && (
-        <div className="toast" role="alert">
+        <div
+          role="alert"
+          style={{ bottom: 'calc(var(--composer-height, 0px) + 0.75rem)' }}
+          className="animate-toast-rise fixed left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-[10px] border border-moss-border-strong bg-popover py-2 pr-2 pl-4 text-[0.8125rem] text-popover-foreground shadow-2xl"
+        >
           <p>{notice.text}</p>
           {notice.restorable && (
-            <button type="button" className="text-button toast-action" onClick={handleUndoDelete}>
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto px-2 py-1 text-[0.8125rem] font-semibold text-primary"
+              onClick={handleUndoDelete}
+            >
               Undo
-            </button>
+            </Button>
           )}
-          <button type="button" className="icon-button" onClick={dismissNotice} aria-label="Dismiss">
-            <CloseIcon />
-          </button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={dismissNotice}
+            aria-label="Dismiss"
+            className="text-muted-foreground hover:bg-moss-hover hover:text-foreground"
+          >
+            <XIcon className="size-4" />
+          </Button>
         </div>
       )}
+      </div>
+    </TooltipProvider>
+  )
+}
+
+function SidebarSlot({
+  drawer,
+  open,
+  children,
+}: {
+  drawer: boolean
+  open: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      inert={drawer && !open}
+      className={cn(
+        'flex shrink-0',
+        drawer
+          ? cn(
+              'fixed inset-y-0 left-0 z-30 w-[min(17.5rem,calc(100vw-3rem))] transition-[transform,visibility] duration-200 ease-[var(--ease-exit)]',
+              open
+                ? 'visible translate-x-0 shadow-2xl duration-300 ease-[var(--ease-standard)]'
+                : 'invisible -translate-x-full',
+            )
+          : 'w-[17.5rem]',
+      )}
+    >
+      {children}
     </div>
   )
 }
@@ -480,8 +541,12 @@ function SignedOutHome({
   }, [sidebarShown])
 
   return (
-    <div className="app app-public" data-sidebar={sidebarShown ? 'open' : undefined}>
-      <div className="sidebar-slot" inert={drawer && !sidebarOpen}>
+    <SidebarProvider
+      style={SIDEBAR_STYLE}
+      className="h-dvh min-h-0 overflow-hidden bg-background"
+      data-sidebar={sidebarShown ? 'open' : undefined}
+    >
+      <SidebarSlot drawer={drawer} open={sidebarOpen}>
         <Sidebar
           chats={[]}
           activeId=""
@@ -495,35 +560,55 @@ function SignedOutHome({
           onClose={() => setSidebarOpen(false)}
           footer={account}
         />
-      </div>
-      {sidebarShown && <div className="scrim scrim-sidebar" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+      </SidebarSlot>
 
-      <main className="main" data-empty inert={sidebarShown}>
+      {sidebarShown && (
+        <div
+          className="animate-fade-in-item fixed inset-0 z-20 bg-black/75"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <SidebarInset
+        data-empty=""
+        inert={sidebarShown}
+        className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background"
+      >
         <MossPixels />
-        <header className="topbar topbar-public">
-          <button
+        <header className="relative z-1 flex min-h-14 items-center justify-between gap-3 bg-gradient-to-b from-black/78 via-black/42 to-transparent px-4 py-2">
+          {drawer && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open chats"
+              className="text-muted-foreground hover:bg-moss-hover hover:text-foreground"
+            >
+              <MenuIcon className="size-5" />
+            </Button>
+          )}
+          <Button
             type="button"
-            className="icon-button topbar-menu"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open chats"
+            onClick={onRequireAuth}
+            className="ml-auto rounded-full bg-primary px-4 text-[0.8125rem] font-semibold text-primary-foreground hover:bg-moss-primary-hover active:scale-95"
           >
-            <MenuIcon />
-          </button>
-          <button type="button" className="button button-primary topbar-signin" onClick={onRequireAuth}>
             Sign in
-          </button>
+          </Button>
         </header>
 
-        <div className="scroller scroller-empty">
-          <div className="reading empty-hero">
+        <div className="scroller scroller-empty relative z-1 flex flex-1 flex-col items-center overflow-x-hidden overflow-y-auto">
+          <div className="empty-hero relative z-1 mx-auto my-auto flex w-full max-w-[47rem] flex-col items-center justify-center gap-4 px-4 pt-6 pb-8 sm:gap-6 sm:px-6 sm:pt-8 sm:pb-12">
             <Welcome />
-            <div className="empty-composer">
+            <div className="empty-composer relative z-2 w-full">
               <Composer
                 ref={composer}
                 draft={draft}
                 onDraftChange={onDraftChange}
                 compact={drawer}
                 busy={false}
+                floating
                 onAsk={() => {
                   onRequireAuth()
                   return false
@@ -533,8 +618,8 @@ function SignedOutHome({
             </div>
           </div>
         </div>
-      </main>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
 
@@ -736,7 +821,9 @@ function Workspace({
           updatedAt: deleted.chat.updatedAt,
         }
         setChats((list) =>
-          list ? [...list.filter((item) => item.id !== summary.id), summary].sort((a, b) => b.updatedAt - a.updatedAt) : list,
+          list
+            ? [...list.filter((item) => item.id !== summary.id), summary].sort((a, b) => b.updatedAt - a.updatedAt)
+            : list,
         )
         if (selection && opening.current === selection && !current.current.messages.length) chat.open(deleted.chat)
       },
@@ -754,7 +841,9 @@ function Workspace({
   const hasRoom = () => {
     // Failed attempts aren't persisted. Reserve space for both sides of the next exchange.
     const { messages } = conversation
-    if (messages.length + 2 <= MAX_SAVED_MESSAGES || savedMessages(messages).length + 2 <= MAX_SAVED_MESSAGES) return true
+    if (messages.length + 2 <= MAX_SAVED_MESSAGES || savedMessages(messages).length + 2 <= MAX_SAVED_MESSAGES) {
+      return true
+    }
     setNotice('This chat is full. Start a new chat to send your question.')
     return false
   }
@@ -836,9 +925,15 @@ function Workspace({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [sidebarShown])
 
+  const showEmptyStage = isEmpty && !reopening
+
   return (
-    <div className="app" data-sidebar={sidebarShown ? 'open' : undefined}>
-      <div className="sidebar-slot" inert={drawer && !sidebarOpen}>
+    <SidebarProvider
+      style={SIDEBAR_STYLE}
+      className="h-dvh min-h-0 overflow-hidden bg-background"
+      data-sidebar={sidebarShown ? 'open' : undefined}
+    >
+      <SidebarSlot drawer={drawer} open={sidebarOpen}>
         <Sidebar
           chats={chats}
           activeId={conversation.id}
@@ -849,46 +944,72 @@ function Workspace({
           onClose={() => setSidebarOpen(false)}
           footer={account}
         />
-      </div>
-      {sidebarShown && <div className="scrim scrim-sidebar" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+      </SidebarSlot>
 
-      <main className="main" data-empty={(isEmpty && !reopening) || undefined} inert={sidebarShown}>
-        {isEmpty && !reopening && <MossPixels />}
+      {sidebarShown && (
+        <div
+          className="animate-fade-in-item fixed inset-0 z-20 bg-black/75"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <SidebarInset
+        data-empty={showEmptyStage || undefined}
+        inert={sidebarShown}
+        className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background"
+      >
+        {showEmptyStage && <MossPixels />}
         {drawer && (
-          <header className="topbar">
-            <button
+          <header
+            className={cn(
+              'relative z-1 flex min-h-14 items-center justify-between gap-3 px-4 py-2',
+              showEmptyStage
+                ? 'border-b border-transparent bg-gradient-to-b from-black/78 via-black/42 to-transparent'
+                : 'border-b border-border',
+            )}
+          >
+            <Button
               type="button"
-              className="icon-button topbar-menu"
+              variant="ghost"
+              size="icon"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open chats"
+              className="text-muted-foreground hover:bg-moss-hover hover:text-foreground"
             >
-              <MenuIcon />
-            </button>
+              <MenuIcon className="size-5" />
+            </Button>
             {!isEmpty && (
-              <button
+              <Button
                 type="button"
-                className="icon-button topbar-new"
+                variant="ghost"
+                size="icon"
                 onClick={startNew}
                 aria-label="New chat"
                 title="New chat"
+                className="bg-moss-primary-soft text-primary hover:bg-moss-primary-soft-hover hover:text-primary"
               >
-                <NewChatIcon />
-              </button>
+                <SquarePenIcon className="size-4" />
+              </Button>
             )}
           </header>
         )}
 
         {reopening && isEmpty ? null : isEmpty ? (
-          <div className="scroller scroller-empty" ref={scroller}>
-            <div className="reading empty-hero">
+          <div
+            className="scroller scroller-empty relative z-1 flex flex-1 flex-col items-center overflow-x-hidden overflow-y-auto"
+            ref={scroller}
+          >
+            <div className="empty-hero relative z-1 mx-auto my-auto flex w-full max-w-[47rem] flex-col items-center justify-center gap-4 px-4 pt-6 pb-8 sm:gap-6 sm:px-6 sm:pt-8 sm:pb-12">
               <Welcome key={conversation.id} name={userName} />
-              <div ref={composerArea} className="empty-composer">
+              <div ref={composerArea} className="empty-composer relative z-2 w-full">
                 <Composer
                   ref={composer}
                   draft={draft}
                   onDraftChange={setDraft}
                   compact={drawer}
                   busy={chat.busy}
+                  floating
                   onAsk={ask}
                   onStop={chat.stop}
                   onFocus={onComposerFocus}
@@ -898,8 +1019,8 @@ function Workspace({
           </div>
         ) : (
           <>
-            <div className="scroller" ref={scroller}>
-              <div className="reading">
+            <div className="scroller flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={scroller}>
+              <div className="mx-auto w-full max-w-[47rem] px-4 sm:px-6">
                 <Thread
                   key={conversation.id}
                   messages={conversation.messages}
@@ -917,8 +1038,11 @@ function Workspace({
               </div>
             </div>
 
-            <footer ref={composerArea} className="composer-area">
-              <div className="reading">
+            <footer
+              ref={composerArea}
+              className="bg-gradient-to-b from-transparent via-background to-background pt-1 pb-3"
+            >
+              <div className="mx-auto w-full max-w-[47rem] px-4 sm:px-6">
                 <Composer
                   ref={composer}
                   draft={draft}
@@ -933,8 +1057,8 @@ function Workspace({
             </footer>
           </>
         )}
-      </main>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
 

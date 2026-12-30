@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 
 import { BrandLogo } from '@/components/BrandMark'
+import { Button } from '@/components/ui/button'
 import type { RoutePath } from '@/lib/router'
 
 interface SiteHeaderProps {
@@ -20,18 +21,20 @@ export function SiteHeader({ onNavigate }: SiteHeaderProps) {
         href="/"
         onClick={handleHome}
         aria-label="HomoeoLM"
-        className="inline-flex min-w-0 max-w-full items-center rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+        className="inline-flex max-w-full min-w-0 items-center rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <BrandLogo className="h-6.5 w-auto" />
       </a>
 
-      <a
-        href="/"
-        onClick={handleHome}
-        className="inline-flex h-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--hr-border)] bg-[var(--hr-surface-raised)] px-3.5 text-[13.5px] font-medium text-[var(--hr-text)] no-underline transition-colors hover:border-[var(--hr-border-strong)] hover:bg-[var(--hr-surface)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border-[ButtonText]"
+      <Button
+        asChild
+        variant="outline"
+        className="h-10 shrink-0 rounded-[10px] border-border bg-popover px-3.5 text-[13.5px] font-medium text-foreground no-underline hover:border-moss-border-strong hover:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-border dark:bg-popover dark:hover:bg-card forced-colors:border-[ButtonText]"
       >
-        Open chat
-      </a>
+        <a href="/" onClick={handleHome}>
+          Open chat
+        </a>
+      </Button>
     </header>
   )
 }
