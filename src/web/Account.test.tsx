@@ -448,8 +448,12 @@ it('lets an unverified account delete itself from the verification screen', asyn
 
   const verify = await screen.findByRole('dialog', { name: 'Verify your email' })
   await userEvent.click(within(verify).getByRole('button', { name: 'Delete account…' }))
-  const confirm = await screen.findByRole('dialog', { name: 'Delete your account?' })
-  await userEvent.click(within(confirm).getByRole('button', { name: 'Delete account' }))
+  expect(await screen.findByRole('dialog', { name: 'Delete your account?' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(await screen.findByRole('dialog', { name: 'Verify your email' })).toBeInTheDocument()
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Verify your email' })).getByRole('button', { name: 'Delete account…' }))
+  const confirmAgain = await screen.findByRole('dialog', { name: 'Delete your account?' })
+  await userEvent.click(within(confirmAgain).getByRole('button', { name: 'Delete account' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Your account and its chats were deleted.')
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()

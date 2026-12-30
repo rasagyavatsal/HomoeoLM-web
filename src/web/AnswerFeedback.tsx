@@ -114,6 +114,7 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
       submit()
     } else if (event.key === 'Escape') {
       setOpen(false)
+      root.current?.querySelector<HTMLButtonElement>('.rating-button[aria-pressed="true"]')?.focus()
     }
   }
 
@@ -158,7 +159,7 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
           )}
 
           <form onSubmit={submit} className="mt-2">
-            <InputGroup className="h-auto items-end gap-1 rounded-[10px] border-moss-border-strong bg-popover p-1 pl-3 shadow-none focus-within:border-primary focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-popover">
+            <InputGroup className="h-auto items-end gap-1 rounded-[10px] border-moss-border-strong bg-popover p-1 pl-3 shadow-none focus-within:border-primary focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-primary has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-0 dark:bg-popover">
               <InputGroupTextarea
                 ref={field}
                 rows={1}

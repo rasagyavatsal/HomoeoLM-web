@@ -297,6 +297,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
 
   const switchMode = (next: 'signin' | 'signup' | 'reset') => {
     setMode(next)
+    setPassword('')
     setError(null)
     setNotice(null)
   }
@@ -349,7 +350,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           <Card className="rounded-2xl border border-border bg-popover py-6 shadow-none ring-0 md:py-7">
             <CardHeader className="px-6 md:px-7">
               <CardTitle className="font-brand text-xl font-semibold text-foreground">Free</CardTitle>
-              <CardAction>
+              <CardAction className="row-span-1">
                 <Badge
                   variant="secondary"
                   className="h-auto rounded-full bg-card px-2.5 py-0.5 text-[14px] font-semibold text-muted-foreground"
@@ -357,7 +358,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                   ₹0
                 </Badge>
               </CardAction>
-              <CardDescription className="pt-1 text-[14.5px] leading-[1.55] text-muted-foreground">
+              <CardDescription className="col-span-full pt-1 text-[14.5px] leading-[1.55] text-muted-foreground">
                 Try HomoeoLM on reference questions each month.
               </CardDescription>
             </CardHeader>
@@ -373,7 +374,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           <Card className="rounded-2xl border border-moss-primary-border bg-moss-primary-soft/50 py-6 shadow-none ring-0 md:py-7">
             <CardHeader className="px-6 md:px-7">
               <CardTitle className="font-brand text-xl font-semibold text-foreground">Pro</CardTitle>
-              <CardAction>
+              <CardAction className="row-span-1">
                 <Badge
                   variant="outline"
                   className="h-auto rounded-full border-moss-gold-border bg-moss-gold-soft px-2.5 py-0.5 text-[14px] font-semibold text-moss-gold"
@@ -381,7 +382,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                   {priceLabel}
                 </Badge>
               </CardAction>
-              <CardDescription className="pt-1 text-[14.5px] leading-[1.55] text-muted-foreground">
+              <CardDescription className="col-span-full pt-1 text-[14.5px] leading-[1.55] text-muted-foreground">
                 Built for everyday reference across all five classical homoeopathic texts.
               </CardDescription>
             </CardHeader>
@@ -419,23 +420,29 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                           : 'Sign in to manage billing'}
                     </h2>
                     <p className="mt-1 text-[14px] text-muted-foreground">
-                      Sign in with your Google or email account.
+                      {mode === 'reset'
+                        ? "Enter your email address and we'll send you a reset link."
+                        : 'Sign in with your Google or email account.'}
                     </p>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busyAction !== null}
-                    onClick={handleGoogleSignIn}
-                    className={`${secondaryButtonClass} w-full`}
-                  >
-                    <GoogleMark /> Continue with Google
-                  </Button>
+                  {mode !== 'reset' && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busyAction !== null}
+                        onClick={handleGoogleSignIn}
+                        className={`${secondaryButtonClass} w-full`}
+                      >
+                        <GoogleMark /> Continue with Google
+                      </Button>
 
-                  <FieldSeparator className="my-0 text-xs *:data-[slot=field-separator-content]:bg-popover *:data-[slot=field-separator-content]:text-moss-subtle">
-                    or with email
-                  </FieldSeparator>
+                      <FieldSeparator className="my-0 text-xs *:data-[slot=field-separator-content]:bg-popover *:data-[slot=field-separator-content]:text-moss-subtle">
+                        or with email
+                      </FieldSeparator>
+                    </>
+                  )}
 
                   <form onSubmit={handleEmailSubmit}>
                     <FieldGroup className="gap-3.5">

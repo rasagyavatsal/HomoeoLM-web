@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useState } from 'react'
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useState } from 'react'
 import {
   CreditCardIcon,
   FileTextIcon,
@@ -157,7 +157,24 @@ function ProfileAvatar({ avatar, guest }: { avatar: ReactNode; guest: boolean })
 }
 
 const settingsItemClass =
-  'flex min-h-9 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[0.8125rem] text-foreground transition-colors hover:bg-moss-selected focus-visible:bg-moss-selected focus-visible:outline-none [&_svg]:size-4 [&_svg]:text-muted-foreground'
+  'flex min-h-9 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[0.8125rem] text-foreground transition-colors hover:bg-moss-selected focus:bg-moss-selected focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring [&_svg]:size-4 [&_svg]:text-muted-foreground'
+
+function handleSettingsMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]
+  if (!items.length) return
+  const current = items.indexOf(document.activeElement as HTMLElement)
+  event.preventDefault()
+  const next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? items.length - 1
+        : event.key === 'ArrowDown'
+          ? (current + 1) % items.length
+          : (current - 1 + items.length) % items.length
+  items[next]?.focus()
+}
 
 /** The profile: opens a shadcn DropdownMenu on wide screens and a Settings Dialog on compact screens. */
 function AccountMenu({
@@ -191,6 +208,10 @@ function AccountMenu({
 }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const hasAccountActions = !isGuest || Boolean(onSignIn)
+
+  useEffect(() => {
+    if (!compact) setDialogOpen(false)
+  }, [compact])
 
   const triggerClass =
     'flex w-full items-center justify-start gap-2 rounded-[10px] px-1.5 py-1.5 text-left text-[0.8125rem] font-medium text-foreground hover:bg-moss-hover hover:text-foreground aria-expanded:bg-moss-hover dark:hover:bg-moss-hover'
@@ -238,6 +259,7 @@ function AccountMenu({
                     className="flex flex-col rounded-[10px] border border-border bg-card p-1"
                     role="menu"
                     aria-label="Account"
+                    onKeyDown={handleSettingsMenuKeyDown}
                   >
                     {isGuest ? (
                       onSignIn ? (
@@ -265,7 +287,7 @@ function AccountMenu({
                           role="menuitem"
                           className={cn(
                             settingsItemClass,
-                            'text-destructive hover:bg-moss-danger-soft focus-visible:bg-moss-danger-soft [&_svg]:text-destructive',
+                            'text-destructive hover:bg-moss-danger-soft focus:bg-moss-danger-soft [&_svg]:text-destructive',
                           )}
                           onClick={onRequestDelete}
                         >
@@ -283,6 +305,7 @@ function AccountMenu({
                   className="flex flex-col rounded-[10px] border border-border bg-card p-1"
                   role="menu"
                   aria-label="About"
+                  onKeyDown={handleSettingsMenuKeyDown}
                 >
                   {showBillingLink && (
                     <a

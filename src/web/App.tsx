@@ -530,11 +530,30 @@ function SignedOutHome({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const sidebarShown = drawer && sidebarOpen
   const composer = useRef<ComposerHandle>(null)
+  const openDrawerButton = useRef<HTMLButtonElement>(null)
+  const drawerContainer = useRef<HTMLDivElement>(null)
+  const wasSidebarShown = useRef(false)
+  const skipDrawerRestore = useRef(false)
+
+  useEffect(() => {
+    if (sidebarShown && !wasSidebarShown.current) {
+      drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+    } else if (!sidebarShown && wasSidebarShown.current) {
+      if (skipDrawerRestore.current) {
+        skipDrawerRestore.current = false
+      } else if (drawer) {
+        openDrawerButton.current?.focus()
+      }
+    }
+    wasSidebarShown.current = sidebarShown
+  }, [sidebarShown, drawer])
 
   useEffect(() => {
     if (!sidebarShown) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSidebarOpen(false)
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"]')) return
+      setSidebarOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -543,24 +562,29 @@ function SignedOutHome({
   return (
     <SidebarProvider
       style={SIDEBAR_STYLE}
+      enableShortcut={false}
+      persistCookie={false}
       className="h-dvh min-h-0 overflow-hidden bg-background"
       data-sidebar={sidebarShown ? 'open' : undefined}
     >
-      <SidebarSlot drawer={drawer} open={sidebarOpen}>
-        <Sidebar
-          chats={[]}
-          activeId=""
-          drawer={drawer}
-          onNew={() => {
-            setSidebarOpen(false)
-            composer.current?.focus()
-          }}
-          onOpen={() => {}}
-          onDelete={() => {}}
-          onClose={() => setSidebarOpen(false)}
-          footer={account}
-        />
-      </SidebarSlot>
+      <div ref={drawerContainer} className="contents">
+        <SidebarSlot drawer={drawer} open={sidebarOpen}>
+          <Sidebar
+            chats={[]}
+            activeId=""
+            drawer={drawer}
+            onNew={() => {
+              skipDrawerRestore.current = true
+              setSidebarOpen(false)
+              composer.current?.focus()
+            }}
+            onOpen={() => {}}
+            onDelete={() => {}}
+            onClose={() => setSidebarOpen(false)}
+            footer={account}
+          />
+        </SidebarSlot>
+      </div>
 
       {sidebarShown && (
         <div
@@ -579,6 +603,7 @@ function SignedOutHome({
         <header className="relative z-1 flex min-h-14 items-center justify-between gap-3 bg-gradient-to-b from-black/78 via-black/42 to-transparent px-4 py-2">
           {drawer && (
             <Button
+              ref={openDrawerButton}
               type="button"
               variant="ghost"
               size="icon"
@@ -682,6 +707,10 @@ function Workspace({
   const opening = useRef(reopen)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const composer = useRef<ComposerHandle>(null)
+  const openDrawerButton = useRef<HTMLButtonElement>(null)
+  const drawerContainer = useRef<HTMLDivElement>(null)
+  const wasSidebarShown = useRef(false)
+  const skipDrawerRestore = useRef(false)
   const deleting = useRef(new Set<string>())
   const removedWhileLoading = useRef<Set<string> | null>(null)
 
@@ -860,11 +889,13 @@ function Workspace({
     openChat.set(null)
     pendingAnswer.clear(current.current.id)
     chat.open(newConversation())
+    skipDrawerRestore.current = true
     setSidebarOpen(false)
     focusComposer()
   }
 
   const openSaved = async (id: string) => {
+    skipDrawerRestore.current = true
     setSidebarOpen(false)
     setReopening(false)
     const selection = { id }
@@ -917,9 +948,24 @@ function Workspace({
   const sidebarShown = sidebarOpen && drawer
 
   useEffect(() => {
+    if (sidebarShown && !wasSidebarShown.current) {
+      drawerContainer.current?.querySelector<HTMLButtonElement>('button[aria-label="Close chats"]')?.focus()
+    } else if (!sidebarShown && wasSidebarShown.current) {
+      if (skipDrawerRestore.current) {
+        skipDrawerRestore.current = false
+      } else if (drawer) {
+        openDrawerButton.current?.focus()
+      }
+    }
+    wasSidebarShown.current = sidebarShown
+  }, [sidebarShown, drawer])
+
+  useEffect(() => {
     if (!sidebarShown) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSidebarOpen(false)
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"]')) return
+      setSidebarOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -930,21 +976,25 @@ function Workspace({
   return (
     <SidebarProvider
       style={SIDEBAR_STYLE}
+      enableShortcut={false}
+      persistCookie={false}
       className="h-dvh min-h-0 overflow-hidden bg-background"
       data-sidebar={sidebarShown ? 'open' : undefined}
     >
-      <SidebarSlot drawer={drawer} open={sidebarOpen}>
-        <Sidebar
-          chats={chats}
-          activeId={conversation.id}
-          drawer={drawer}
-          onNew={startNew}
-          onOpen={openSaved}
-          onDelete={remove}
-          onClose={() => setSidebarOpen(false)}
-          footer={account}
-        />
-      </SidebarSlot>
+      <div ref={drawerContainer} className="contents">
+        <SidebarSlot drawer={drawer} open={sidebarOpen}>
+          <Sidebar
+            chats={chats}
+            activeId={conversation.id}
+            drawer={drawer}
+            onNew={startNew}
+            onOpen={openSaved}
+            onDelete={remove}
+            onClose={() => setSidebarOpen(false)}
+            footer={account}
+          />
+        </SidebarSlot>
+      </div>
 
       {sidebarShown && (
         <div
@@ -970,6 +1020,7 @@ function Workspace({
             )}
           >
             <Button
+              ref={openDrawerButton}
               type="button"
               variant="ghost"
               size="icon"
@@ -1019,7 +1070,7 @@ function Workspace({
           </div>
         ) : (
           <>
-            <div className="scroller flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={scroller}>
+            <div className="scroller flex-1 overflow-y-auto min-[56rem]:[scrollbar-gutter:stable_both-edges]" ref={scroller}>
               <div className="mx-auto w-full max-w-[47rem] px-4 sm:px-6">
                 <Thread
                   key={conversation.id}
@@ -1123,7 +1174,10 @@ function useComposerHeight(isEmpty: boolean) {
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.setProperty('--composer-height', '0px')
+    }
   }, [isEmpty])
   return ref
 }

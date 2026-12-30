@@ -122,6 +122,13 @@ test('dark-only black palette meets WCAG AA 4.5:1 contrast, stays neutral, and p
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*\[data-slot="dialog-content"\]/)
   const sidebarSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'Sidebar.tsx'), 'utf8')
   assert.match(sidebarSrc, /peer-data-\[size=default\]\/menu-button:top-1\/2/)
+  assert.match(sidebarSrc, /group-has-data-\[sidebar=menu-action\]\/menu-item:pr-10/)
+  assert.match(sidebarSrc, /\[&::-webkit-search-cancel-button\]:hidden/)
+  const appSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'App.tsx'), 'utf8')
+  assert.match(appSrc, /enableShortcut=\{false\}/)
+  assert.match(appSrc, /persistCookie=\{false\}/)
+  const indexHtmlNoJs = readDist('index.html')
+  assert.equal((indexHtmlNoJs.match(/<main\b/g) ?? []).length, 1, 'index.html should have a single <main> landmark for no-JS')
 })
 
 test('router collapses repeated slashes and syncs Open Graph meta tags on SPA navigation', () => {

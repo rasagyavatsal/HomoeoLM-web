@@ -79,7 +79,7 @@ export function Composer({
           floating &&
             'bg-card dark:bg-card shadow-[0_14px_44px_rgb(0_0_0_/_0.6),0_0_0_1px_rgb(163_227_95_/_0.08)]',
           'focus-within:border-primary focus-within:ring-[3px] focus-within:ring-moss-primary-soft',
-          'has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-moss-primary-soft',
+          'has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-primary has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-moss-primary-soft',
         )}
       >
         <label htmlFor="question" className="sr-only">

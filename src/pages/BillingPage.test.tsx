@@ -106,4 +106,15 @@ describe('BillingPage', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Server boom.'))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
+
+  it('hides Google sign-in and password input when switching to reset password mode', async () => {
+    mockState.user = null
+    render(<BillingPage />)
+    const forgot = await screen.findByRole('button', { name: 'Forgot password?' })
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+    fireEvent.click(forgot)
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    expect(screen.getByText(/send you a reset link/i)).toBeInTheDocument()
+  })
 })

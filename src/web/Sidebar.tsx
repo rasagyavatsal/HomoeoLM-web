@@ -100,7 +100,7 @@ export function Sidebar({
             </Button>
 
             {showSearch && (
-              <InputGroup className="h-9 rounded-[10px] border-border bg-moss-raised shadow-none focus-within:border-primary focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-moss-raised">
+              <InputGroup className="h-9 rounded-[10px] border-border bg-moss-raised shadow-none focus-within:border-primary focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-primary has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-0 dark:bg-moss-raised">
                 <InputGroupAddon align="inline-start" className="pl-3 text-moss-subtle">
                   <SearchIcon className="size-4" />
                 </InputGroupAddon>
@@ -113,7 +113,7 @@ export function Sidebar({
                   value={query}
                   placeholder="Search chats"
                   onChange={(event) => setQuery(event.target.value)}
-                  className="h-9 px-1 text-[0.8125rem] text-foreground placeholder:text-moss-subtle md:text-[0.8125rem]"
+                  className="h-9 px-1 text-[0.8125rem] text-foreground placeholder:text-moss-subtle md:text-[0.8125rem] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                 />
                 {query && (
                   <InputGroupAddon align="inline-end" className="pr-1">
@@ -176,16 +176,19 @@ export function Sidebar({
                               isActive={isActive}
                               onClick={() => onOpen(chat.id)}
                               aria-current={isActive ? 'page' : undefined}
-                              className="h-auto rounded-[10px] px-3 py-2 text-[0.8125rem] text-sidebar-foreground transition-colors hover:bg-moss-hover hover:text-sidebar-foreground data-[active=true]:bg-moss-selected data-[active=true]:font-normal data-[active=true]:text-sidebar-foreground"
+                              className="h-auto rounded-[10px] py-2 pr-10 pl-3 text-[0.8125rem] text-sidebar-foreground transition-colors group-has-data-[sidebar=menu-action]/menu-item:pr-10 hover:bg-moss-hover hover:text-sidebar-foreground data-[active=true]:bg-moss-selected data-[active=true]:font-normal data-[active=true]:text-sidebar-foreground"
                             >
                               <span className="truncate">{chat.title}</span>
                             </SidebarMenuButton>
                             <SidebarMenuAction
                               type="button"
-                              showOnHover
+                              showOnHover={!drawer}
                               onClick={() => onDelete(chat.id)}
                               aria-label={`Delete “${chat.title}”`}
-                              className="top-1/2 right-1.5 size-7 -translate-y-1/2 rounded-[8px] text-muted-foreground transition-[opacity,color,background-color] hover:bg-moss-hover hover:text-destructive peer-data-[size=default]/menu-button:top-1/2 peer-data-[active=true]/menu-button:opacity-100 [@media(hover:none)]:opacity-75"
+                              className={cn(
+                                'top-1/2 right-1.5 size-7 -translate-y-1/2 rounded-[8px] text-muted-foreground transition-[opacity,color,background-color] hover:bg-moss-hover hover:text-destructive peer-data-[size=default]/menu-button:top-1/2 peer-data-[active=true]/menu-button:opacity-100 [@media(hover:none)]:opacity-75',
+                                drawer && 'opacity-75',
+                              )}
                             >
                               <Trash2Icon className="size-4" />
                             </SidebarMenuAction>

@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,7 @@ export function AuthDialog({
 }) {
   const emailId = useId()
   const passwordId = useId()
+  const emailInput = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -59,8 +60,10 @@ export function AuthDialog({
 
   function switchTo(next: Mode) {
     setMode(next)
+    setPassword('')
     setError(null)
     setSent(false)
+    queueMicrotask(() => emailInput.current?.focus())
   }
 
   return (
@@ -68,7 +71,7 @@ export function AuthDialog({
       title={TITLES[mode]}
       description={
         mode === 'reset'
-          ? undefined
+          ? "Enter your email address and we'll send you a link to reset your password."
           : 'Sign in to HomoeoLM with Google or a verified email address to ask questions and sync your chats.'
       }
       onClose={onClose}
@@ -106,6 +109,7 @@ export function AuthDialog({
             </FieldLabel>
             <Input
               id={emailId}
+              ref={emailInput}
               type="email"
               autoComplete="email"
               required
@@ -272,6 +276,12 @@ export function VerifyEmailDialog({
       <Dialog
         title="Delete your account?"
         description="This permanently deletes the account and every chat saved to it. It cannot be undone."
+        onClose={() => {
+          if (working === null) {
+            setConfirmingDelete(false)
+            setError(null)
+          }
+        }}
       >
         {error && (
           <Alert

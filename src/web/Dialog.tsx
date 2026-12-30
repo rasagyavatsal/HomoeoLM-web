@@ -41,7 +41,6 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
         <DialogPrimitive.Content
           data-slot="dialog-content"
           data-mandatory={mandatory ? '' : undefined}
-          aria-describedby={description ? undefined : undefined}
           onOpenAutoFocus={(event) => {
             const target = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-autofocus]')
             if (target) {
