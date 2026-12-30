@@ -21,9 +21,14 @@ export const MOSS_PALETTE = [
 ] as const
 
 const BUCKET_THRESHOLDS = [0.08, 0.21, 0.36, 0.52, 0.67, 0.79, 0.9, 0.955] as const
+const BUCKET_SPRITE_COUNTS = [12, 14, 14, 14, 12, 10, 6, 5] as const
 const MAX_DPR = 2
 const POINTER_RADIUS = 132
 const POINTER_BOOST = 0.14
+const CANVAS_BG = '#000000'
+const ATLAS_COLS = 11
+const LUT_SIZE = 1024
+const LUT_MAX = LUT_SIZE - 1
 
 export interface HeroLayout {
   welcome: { cx: number; cy: number; hw: number; hh: number } | null
@@ -106,6 +111,125 @@ export function computeHeroEnvelope(
   return 1
 }
 
+interface SpriteSpec {
+  color: string
+  radiusFactor: number
+}
+
+// Sprite index 0 is reserved for an empty #000000 tile; 1..N are pre-rendered anti-aliased dots
+// partitioned cleanly by exact bucket thresholds so colors never drift across boundaries.
+const SPRITE_SPECS: SpriteSpec[] = []
+const BUCKET_SPRITE_OFFSETS: number[] = []
+{
+  const minThreshold = BUCKET_THRESHOLDS[0]
+  const thresholdSpan = 1 - minThreshold
+  let nextOffset = 1
+  for (let b = 0; b < MOSS_PALETTE.length; b++) {
+    BUCKET_SPRITE_OFFSETS.push(nextOffset)
+    const count = BUCKET_SPRITE_COUNTS[b]!
+    const lo = BUCKET_THRESHOLDS[b]!
+    const hi = b + 1 < BUCKET_THRESHOLDS.length ? BUCKET_THRESHOLDS[b + 1]! : 1
+    for (let s = 0; s < count; s++) {
+      const midIntensity = lo + ((s + 0.5) / count) * (hi - lo)
+      const t = (midIntensity - minThreshold) / thresholdSpan
+      SPRITE_SPECS.push({
+        color: MOSS_PALETTE[b]!,
+        radiusFactor: Math.pow(clamp01(t), 0.9),
+      })
+    }
+    nextOffset += count
+  }
+}
+
+const TOTAL_TILES = SPRITE_SPECS.length + 1
+const ATLAS_ROWS = Math.ceil(TOTAL_TILES / ATLAS_COLS)
+
+const FIELD_TO_SPRITE = new Uint8Array(LUT_SIZE)
+const RAW_TO_FIELD = new Float32Array(LUT_SIZE)
+const RAW_TO_SPRITE = new Uint8Array(LUT_SIZE)
+{
+  for (let i = 0; i < LUT_SIZE; i++) {
+    const field = i / LUT_MAX
+    const bucket = colorBucketForValue(field)
+    if (bucket < 0) {
+      FIELD_TO_SPRITE[i] = 0
+    } else {
+      const lo = BUCKET_THRESHOLDS[bucket]!
+      const hi = bucket + 1 < BUCKET_THRESHOLDS.length ? BUCKET_THRESHOLDS[bucket + 1]! : 1
+      const count = BUCKET_SPRITE_COUNTS[bucket]!
+      const sub = Math.min(count - 1, Math.floor(((field - lo) / (hi - lo)) * count))
+      FIELD_TO_SPRITE[i] = BUCKET_SPRITE_OFFSETS[bucket]! + Math.max(0, sub)
+    }
+  }
+  for (let i = 0; i < LUT_SIZE; i++) {
+    const raw = i / LUT_MAX
+    const lifted = clamp01((raw - 0.16) / 0.84)
+    const field = Math.pow(lifted, 1.18)
+    RAW_TO_FIELD[i] = field
+    const fieldIdx = field <= 0 ? 0 : field >= 1 ? LUT_MAX : (field * LUT_MAX + 0.5) | 0
+    RAW_TO_SPRITE[i] = FIELD_TO_SPRITE[fieldIdx]!
+  }
+}
+
+interface SpriteAtlas {
+  canvas: HTMLCanvasElement
+  tilePx: number
+  step: number
+  dpr: number
+  sx: Int16Array
+  sy: Int16Array
+}
+
+function buildSpriteAtlas(step: number, dpr: number): SpriteAtlas | null {
+  if (typeof document === 'undefined') return null
+  // Every dot has diameter <= 0.83 * step + 2px AA <= Math.floor(step * dpr),
+  // so adjacent tiles of size tilePx never overlap even at fractional DPR.
+  const tilePx = Math.max(2, Math.floor(step * dpr))
+  const atlasCanvas = document.createElement('canvas')
+  atlasCanvas.width = ATLAS_COLS * tilePx
+  atlasCanvas.height = ATLAS_ROWS * tilePx
+
+  let atlasCtx: CanvasRenderingContext2D | null = null
+  try {
+    atlasCtx = atlasCanvas.getContext('2d', { alpha: false }) ?? atlasCanvas.getContext('2d')
+  } catch {
+    return null
+  }
+  if (!atlasCtx || typeof atlasCtx.fillRect !== 'function' || typeof atlasCtx.arc !== 'function') {
+    return null
+  }
+
+  atlasCtx.fillStyle = CANVAS_BG
+  atlasCtx.fillRect(0, 0, atlasCanvas.width, atlasCanvas.height)
+
+  const minRadiusPx = step * 0.085 * dpr
+  const radiusRangePx = step * (0.415 - 0.085) * dpr
+  const halfTile = tilePx * 0.5
+
+  const sx = new Int16Array(TOTAL_TILES)
+  const sy = new Int16Array(TOTAL_TILES)
+  for (let idx = 0; idx < TOTAL_TILES; idx++) {
+    const col = idx % ATLAS_COLS
+    const row = Math.floor(idx / ATLAS_COLS)
+    sx[idx] = col * tilePx
+    sy[idx] = row * tilePx
+  }
+
+  for (let i = 0; i < SPRITE_SPECS.length; i++) {
+    const spec = SPRITE_SPECS[i]!
+    const tileIdx = i + 1
+    const cx = sx[tileIdx]! + halfTile
+    const cy = sy[tileIdx]! + halfTile
+    const radiusPx = minRadiusPx + spec.radiusFactor * radiusRangePx
+    atlasCtx.fillStyle = spec.color
+    atlasCtx.beginPath()
+    atlasCtx.arc(cx, cy, radiusPx, 0, TAU)
+    atlasCtx.fill()
+  }
+
+  return { canvas: atlasCanvas, tilePx, step, dpr, sx, sy }
+}
+
 function measureHeroLayout(container: HTMLElement, width: number, height: number): HeroLayout {
   const baseRect = container.getBoundingClientRect()
   const parent = container.parentElement
@@ -144,6 +268,18 @@ function measureHeroLayout(container: HTMLElement, width: number, height: number
   return { welcome, composer, anchorX, anchorY }
 }
 
+function sameComposer(a: HeroLayout['composer'], b: HeroLayout['composer']): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return (
+    Math.abs(a.cx - b.cx) < 0.5 &&
+    Math.abs(a.cy - b.cy) < 0.5 &&
+    Math.abs(a.hw - b.hw) < 0.5 &&
+    Math.abs(a.hh - b.hh) < 0.5 &&
+    a.radius === b.radius
+  )
+}
+
 /**
  * Animated circular halftone pixel-gradient framing the empty-chat greeting and composer.
  * Crisp grid-locked circles smoothly swell, morph, and reveal warm Moss gold cores over pure black.
@@ -159,7 +295,7 @@ export const MossPixels = memo(function MossPixels() {
 
     let ctx: CanvasRenderingContext2D | null = null
     try {
-      ctx = canvas.getContext('2d')
+      ctx = canvas.getContext('2d', { alpha: false }) ?? canvas.getContext('2d')
     } catch {
       return
     }
@@ -169,6 +305,7 @@ export const MossPixels = memo(function MossPixels() {
     let width = 0
     let height = 0
     let dpr = 1
+    let step = 14
     let layout: HeroLayout = {
       welcome: null,
       composer: null,
@@ -176,7 +313,34 @@ export const MossPixels = memo(function MossPixels() {
       anchorY: 0,
     }
 
-    // Pre-allocated bucket buffers (x, y, r triplets) to keep rendering allocation-free.
+    const canDrawAtlas = typeof context.drawImage === 'function' && typeof context.fillRect === 'function'
+    let atlas: SpriteAtlas | null = null
+
+    // Precomputed grid geometry arrays updated only on resize/scroll.
+    let cols = 0
+    let rows = 0
+    let colX = new Float64Array(0)
+    let colU = new Float64Array(0)
+    let colDx = new Int16Array(0)
+    let colCosU74 = new Float64Array(0)
+    let colSinU74 = new Float64Array(0)
+    let colSinU86 = new Float64Array(0)
+    let colCosU86 = new Float64Array(0)
+    let colWarpV = new Float64Array(0)
+
+    let rowY = new Float64Array(0)
+    let rowV = new Float64Array(0)
+    let rowDy = new Int16Array(0)
+    let rowWarpU = new Float64Array(0)
+    let rowCosB = new Float64Array(0)
+    let rowSinB = new Float64Array(0)
+    let rowCosD = new Float64Array(0)
+    let rowSinD = new Float64Array(0)
+
+    let skipMask = new Uint8Array(0)
+    let prevStates = new Uint8Array(0)
+
+    // Vector fallback buffers (used only when drawImage/offscreen atlas is unavailable).
     const bucketCount = MOSS_PALETTE.length
     let bucketCapacity = 1024
     let buckets = Array.from({ length: bucketCount }, () => new Float32Array(bucketCapacity * 3))
@@ -197,50 +361,153 @@ export const MossPixels = memo(function MossPixels() {
       active: false,
     }
 
+    const rebuildGrid = () => {
+      const nextStep = width < 640 ? 12 : 14
+      step = nextStep
+
+      if (canDrawAtlas && (!atlas || atlas.step !== step || atlas.dpr !== dpr)) {
+        atlas = buildSpriteAtlas(step, dpr)
+      }
+
+      const canvasW = canvas.width
+      const canvasH = canvas.height
+      const tilePx = atlas ? atlas.tilePx : Math.max(2, Math.floor(step * dpr))
+      const halfTile = tilePx * 0.5
+      const scale = 1 / 118
+
+      const startX = ((layout.anchorX % step) + step) % step - step
+      const startY = ((layout.anchorY % step) + step) % step - step
+
+      const xList: number[] = []
+      const dxList: number[] = []
+      for (let x = startX; x <= width + step; x += step) {
+        const dx = Math.round(x * dpr - halfTile)
+        if (dx + tilePx <= 0 || dx >= canvasW) continue
+        xList.push(x)
+        dxList.push(dx)
+      }
+
+      const yList: number[] = []
+      const dyList: number[] = []
+      for (let y = startY; y <= height + step; y += step) {
+        const dy = Math.round(y * dpr - halfTile)
+        if (dy + tilePx <= 0 || dy >= canvasH) continue
+        yList.push(y)
+        dyList.push(dy)
+      }
+
+      cols = xList.length
+      rows = yList.length
+
+      colX = new Float64Array(cols)
+      colU = new Float64Array(cols)
+      colDx = new Int16Array(cols)
+      colCosU74 = new Float64Array(cols)
+      colSinU74 = new Float64Array(cols)
+      colSinU86 = new Float64Array(cols)
+      colCosU86 = new Float64Array(cols)
+      colWarpV = new Float64Array(cols)
+
+      for (let c = 0; c < cols; c++) {
+        const x = xList[c]!
+        const u = (x - layout.anchorX) * scale
+        colX[c] = x
+        colU[c] = u
+        colDx[c] = dxList[c]!
+        colCosU74[c] = Math.cos(u * 0.74)
+        colSinU74[c] = Math.sin(u * 0.74)
+        colSinU86[c] = Math.sin(u * 0.86)
+        colCosU86[c] = Math.cos(u * 0.86)
+      }
+
+      rowY = new Float64Array(rows)
+      rowV = new Float64Array(rows)
+      rowDy = new Int16Array(rows)
+      rowWarpU = new Float64Array(rows)
+      rowCosB = new Float64Array(rows)
+      rowSinB = new Float64Array(rows)
+      rowCosD = new Float64Array(rows)
+      rowSinD = new Float64Array(rows)
+
+      for (let r = 0; r < rows; r++) {
+        const y = yList[r]!
+        rowY[r] = y
+        rowV[r] = (y - layout.anchorY) * scale
+        rowDy[r] = dyList[r]!
+      }
+
+      const totalCells = cols * rows
+      skipMask = new Uint8Array(totalCells)
+      prevStates = new Uint8Array(totalCells)
+
+      let cellIdx = 0
+      for (let r = 0; r < rows; r++) {
+        const y = rowY[r]!
+        for (let c = 0; c < cols; c++, cellIdx++) {
+          skipMask[cellIdx] = computeHeroEnvelope(colX[c]!, y, width, height, layout) <= 0.01 ? 1 : 0
+        }
+      }
+
+      if (atlas) {
+        context.setTransform(1, 0, 0, 1, 0, 0)
+        if ('imageSmoothingEnabled' in context) {
+          context.imageSmoothingEnabled = false
+        }
+        context.fillStyle = CANVAS_BG
+        context.fillRect(0, 0, canvasW, canvasH)
+      } else {
+        context.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+    }
+
     const syncGeometry = () => {
       const nextWidth = Math.max(0, Math.round(container.clientWidth))
       const nextHeight = Math.max(0, Math.round(container.clientHeight))
       const nextDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
-      if (nextWidth === 0 || nextHeight === 0) return false
+      if (nextWidth === 0 || nextHeight === 0) {
+        width = 0
+        height = 0
+        return false
+      }
 
-      if (nextWidth !== width || nextHeight !== height || nextDpr !== dpr) {
+      const nextLayout = measureHeroLayout(container, nextWidth, nextHeight)
+      const sizeChanged = nextWidth !== width || nextHeight !== height || nextDpr !== dpr
+      const layoutChanged =
+        sizeChanged ||
+        Math.abs(nextLayout.anchorX - layout.anchorX) >= 0.5 ||
+        Math.abs(nextLayout.anchorY - layout.anchorY) >= 0.5 ||
+        !sameComposer(nextLayout.composer, layout.composer)
+
+      if (sizeChanged) {
         width = nextWidth
         height = nextHeight
         dpr = nextDpr
         canvas.width = Math.round(width * dpr)
         canvas.height = Math.round(height * dpr)
-        context.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
 
-      layout = measureHeroLayout(container, width, height)
+      layout = nextLayout
+      if (layoutChanged || cols === 0 || rows === 0) {
+        rebuildGrid()
+      }
       return true
     }
 
-    const drawFrame = (elapsedSeconds: number) => {
-      if (width <= 0 || height <= 0) return
-
-      const step = width < 640 ? 12 : 14
+    const drawFrameVectorFallback = (theta: number) => {
       const minRadius = step * 0.085
       const maxRadius = step * 0.415
-
-      const cols = Math.ceil(width / step) + 4
-      const rows = Math.ceil(height / step) + 4
       ensureBucketCapacity(cols * rows)
       bucketLengths.fill(0)
-
-      const startX = ((layout.anchorX % step) + step) % step - step
-      const startY = ((layout.anchorY % step) + step) % step - step
-      const theta =
-        (((elapsedSeconds % MOSS_LOOP_SECONDS) + MOSS_LOOP_SECONDS) % MOSS_LOOP_SECONDS) * (TAU / MOSS_LOOP_SECONDS)
 
       const usePointer = pointer.strength > 0.004
       const ptrRadiusSq = POINTER_RADIUS * POINTER_RADIUS
 
-      for (let y = startY; y <= height + step; y += step) {
-        for (let x = startX; x <= width + step; x += step) {
-          const envelope = computeHeroEnvelope(x, y, width, height, layout)
-          if (envelope <= 0.01) continue
-
+      let cellIdx = 0
+      for (let r = 0; r < rows; r++) {
+        const y = rowY[r]!
+        for (let c = 0; c < cols; c++, cellIdx++) {
+          if (skipMask[cellIdx]) continue
+          const x = colX[c]!
           let field = sampleMossField(x, y, layout.anchorX, layout.anchorY, theta)
           if (usePointer) {
             const dx = x - pointer.x
@@ -251,12 +518,10 @@ export const MossPixels = memo(function MossPixels() {
               field = Math.min(1, field + falloff * falloff * POINTER_BOOST * pointer.strength)
             }
           }
-
-          const intensity = field * envelope
-          const bucketIndex = colorBucketForValue(intensity)
+          const bucketIndex = colorBucketForValue(field)
           if (bucketIndex < 0) continue
 
-          const t = (intensity - BUCKET_THRESHOLDS[0]) / (1 - BUCKET_THRESHOLDS[0])
+          const t = (field - BUCKET_THRESHOLDS[0]) / (1 - BUCKET_THRESHOLDS[0])
           const radius = minRadius + Math.pow(clamp01(t), 0.9) * (maxRadius - minRadius)
           const idx = bucketLengths[bucketIndex]!
           const buffer = buckets[bucketIndex]!
@@ -288,6 +553,96 @@ export const MossPixels = memo(function MossPixels() {
       }
     }
 
+    const drawFrame = (elapsedSeconds: number) => {
+      if (width <= 0 || height <= 0 || cols === 0 || rows === 0) return
+
+      const theta =
+        (((elapsedSeconds % MOSS_LOOP_SECONDS) + MOSS_LOOP_SECONDS) % MOSS_LOOP_SECONDS) * (TAU / MOSS_LOOP_SECONDS)
+
+      if (!atlas) {
+        drawFrameVectorFallback(theta)
+        return
+      }
+
+      const twoTheta = 2 * theta
+      for (let c = 0; c < cols; c++) {
+        colWarpV[c] = 0.56 * Math.cos(colU[c]! * 1.08 - theta)
+      }
+      for (let r = 0; r < rows; r++) {
+        const v = rowV[r]!
+        rowWarpU[r] = 0.56 * Math.sin(v * 1.12 + theta)
+        const angleB = v * 0.9 + theta
+        rowCosB[r] = 0.28 * Math.cos(angleB)
+        rowSinB[r] = 0.28 * Math.sin(angleB)
+        const angleD = v * 0.72 + theta
+        rowCosD[r] = 0.28 * Math.cos(angleD)
+        rowSinD[r] = 0.28 * Math.sin(angleD)
+      }
+
+      const usePointer = pointer.strength > 0.004
+      const ptrX = pointer.x
+      const ptrY = pointer.y
+      const ptrBoostScaled = POINTER_BOOST * pointer.strength
+      const ptrRadiusSq = POINTER_RADIUS * POINTER_RADIUS
+      const invPtrRadius = 1 / POINTER_RADIUS
+
+      const atlasCanvas = atlas.canvas
+      const tilePx = atlas.tilePx
+      const spriteSx = atlas.sx
+      const spriteSy = atlas.sy
+
+      let cellIdx = 0
+      for (let r = 0; r < rows; r++) {
+        const v = rowV[r]!
+        const dy = rowDy[r]!
+        const rWarpU = rowWarpU[r]!
+        const rCosB = rowCosB[r]!
+        const rSinB = rowSinB[r]!
+        const rCosD = rowCosD[r]!
+        const rSinD = rowSinD[r]!
+
+        const dyPtr = usePointer ? rowY[r]! - ptrY : 0
+        const dyPtrSq = dyPtr * dyPtr
+        const rowNearPtr = usePointer && dyPtrSq < ptrRadiusSq
+
+        for (let c = 0; c < cols; c++, cellIdx++) {
+          if (skipMask[cellIdx]) continue
+
+          const u = colU[c]!
+          const wu = u + rWarpU + colCosU74[c]! * rCosB + colSinU74[c]! * rSinB
+          const wv = v + colWarpV[c]! + colSinU86[c]! * rCosD + colCosU86[c]! * rSinD
+
+          const w1 = Math.sin(wu * 1.32 + wv * 0.44 + theta)
+          const w2 = Math.cos(wu * 0.46 - wv * 1.28 - theta)
+          const w3 = Math.sin(wu * 0.88 + wv * 0.96 - twoTheta + 0.62 * Math.cos(wu - wv + theta))
+
+          const raw = (w1 * 0.42 + w2 * 0.36 + w3 * 0.22 + 1) * 0.5
+          const rawIdx = raw <= 0 ? 0 : raw >= 1 ? LUT_MAX : (raw * LUT_MAX + 0.5) | 0
+
+          let state: number
+          if (rowNearPtr) {
+            const dxPtr = colX[c]! - ptrX
+            const distSq = dxPtr * dxPtr + dyPtrSq
+            if (distSq < ptrRadiusSq) {
+              const falloff = 1 - Math.sqrt(distSq) * invPtrRadius
+              const boosted = Math.min(1, RAW_TO_FIELD[rawIdx]! + falloff * falloff * ptrBoostScaled)
+              const fieldIdx = boosted <= 0 ? 0 : boosted >= 1 ? LUT_MAX : (boosted * LUT_MAX + 0.5) | 0
+              state = FIELD_TO_SPRITE[fieldIdx]!
+            } else {
+              state = RAW_TO_SPRITE[rawIdx]!
+            }
+          } else {
+            state = RAW_TO_SPRITE[rawIdx]!
+          }
+
+          if (state !== prevStates[cellIdx]) {
+            prevStates[cellIdx] = state
+            context.drawImage(atlasCanvas, spriteSx[state]!, spriteSy[state]!, tilePx, tilePx, colDx[c]!, dy, tilePx, tilePx)
+          }
+        }
+      }
+    }
+
     const reducedMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     let reducedMotion = reducedMotionQuery?.matches ?? false
     let rafId = 0
@@ -312,7 +667,13 @@ export const MossPixels = memo(function MossPixels() {
 
       if (layoutDirty) {
         layoutDirty = false
-        syncGeometry()
+        if (!syncGeometry()) {
+          lastTimestamp = 0
+          return
+        }
+      } else if (width <= 0 || height <= 0) {
+        lastTimestamp = 0
+        return
       }
 
       const dt = lastTimestamp > 0 ? Math.min(0.05, (timestamp - lastTimestamp) / 1000) : 0
@@ -354,6 +715,8 @@ export const MossPixels = memo(function MossPixels() {
       layoutDirty = true
       if (reducedMotion) {
         if (syncGeometry()) drawFrame(elapsed)
+      } else if (!rafId && document.visibilityState !== 'hidden') {
+        startLoop()
       }
     })
     observer.observe(container)
@@ -405,6 +768,7 @@ export const MossPixels = memo(function MossPixels() {
         stopLoop()
         if (syncGeometry()) drawFrame(elapsed)
       } else {
+        layoutDirty = true
         startLoop()
       }
     }

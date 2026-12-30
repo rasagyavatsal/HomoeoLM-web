@@ -12,8 +12,8 @@ import {
   type HeroLayout,
 } from './MossPixels.tsx'
 
-function mockCanvasContext() {
-  const ctx = {
+function mockCanvasContext({ withAtlas = true }: { withAtlas?: boolean } = {}) {
+  const ctx: Record<string, unknown> = {
     setTransform: vi.fn(),
     clearRect: vi.fn(),
     beginPath: vi.fn(),
@@ -21,9 +21,25 @@ function mockCanvasContext() {
     arc: vi.fn(),
     fill: vi.fn(),
     fillStyle: '',
+    imageSmoothingEnabled: true,
+  }
+  if (withAtlas) {
+    ctx.fillRect = vi.fn()
+    ctx.drawImage = vi.fn()
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
-  return ctx
+  return ctx as {
+    setTransform: ReturnType<typeof vi.fn>
+    clearRect: ReturnType<typeof vi.fn>
+    fillRect?: ReturnType<typeof vi.fn>
+    drawImage?: ReturnType<typeof vi.fn>
+    beginPath: ReturnType<typeof vi.fn>
+    moveTo: ReturnType<typeof vi.fn>
+    arc: ReturnType<typeof vi.fn>
+    fill: ReturnType<typeof vi.fn>
+    fillStyle: string
+    imageSmoothingEnabled: boolean
+  }
 }
 
 function mockContainerSize(width: number, height: number) {
@@ -100,11 +116,15 @@ describe('MossPixels component', () => {
     vi.unstubAllGlobals()
   })
 
-  it('renders an aria-hidden canvas, animates when motion is allowed, and cancels on unmount', () => {
+  it('renders an aria-hidden canvas with sprite-atlas dirty-cell blits and cancels on unmount', () => {
     const ctx = mockCanvasContext()
     mockContainerSize(1000, 740)
 
-    const raf = vi.fn().mockReturnValue(42)
+    let nextFrame: FrameRequestCallback | null = null
+    const raf = vi.fn((cb: FrameRequestCallback) => {
+      nextFrame = cb
+      return 42
+    })
     const caf = vi.fn()
     vi.stubGlobal('requestAnimationFrame', raf)
     vi.stubGlobal('cancelAnimationFrame', caf)
@@ -121,12 +141,66 @@ describe('MossPixels component', () => {
     const wrapper = container.querySelector('.moss-pixels')
     expect(wrapper).toHaveAttribute('aria-hidden', 'true')
     expect(container.querySelector('canvas.moss-pixels-canvas')).not.toBeNull()
-    expect(ctx.clearRect).toHaveBeenCalled()
-    expect(ctx.fill).toHaveBeenCalled()
+    expect(ctx.fillRect).toHaveBeenCalled()
+    expect(ctx.drawImage).toHaveBeenCalled()
     expect(raf).toHaveBeenCalledTimes(1)
+
+    const initialDraws = ctx.drawImage!.mock.calls.length
+    // First rAF tick has dt = 0 (same elapsed time), so dirty-cell diffing should skip all redraws.
+    ctx.drawImage!.mockClear()
+    nextFrame!(100)
+    expect(ctx.drawImage).not.toHaveBeenCalled()
+
+    // Advancing 16.7 ms only blits the fraction of tiles that crossed a sprite threshold.
+    nextFrame!(116.7)
+    const deltaDraws = ctx.drawImage!.mock.calls.length
+    expect(deltaDraws).toBeGreaterThan(0)
+    expect(deltaDraws).toBeLessThan(initialDraws)
 
     unmount()
     expect(caf).toHaveBeenCalledWith(42)
+  })
+
+  it('falls back to vector arc drawing when drawImage is unavailable', () => {
+    const ctx = mockCanvasContext({ withAtlas: false })
+    mockContainerSize(1000, 740)
+
+    const raf = vi.fn().mockReturnValue(7)
+    vi.stubGlobal('requestAnimationFrame', raf)
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    )
+
+    render(<MossPixels />)
+    expect(ctx.clearRect).toHaveBeenCalled()
+    expect(ctx.fill).toHaveBeenCalled()
+  })
+
+  it('does not schedule animation frames when container is collapsed to 0x0', () => {
+    const ctx = mockCanvasContext()
+    mockContainerSize(0, 0)
+
+    const raf = vi.fn().mockReturnValue(11)
+    vi.stubGlobal('requestAnimationFrame', raf)
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    )
+
+    render(<MossPixels />)
+    expect(raf).not.toHaveBeenCalled()
+    expect(ctx.drawImage).not.toHaveBeenCalled()
   })
 
   it('renders a single static frame without scheduling animation loops under reduced motion', () => {
@@ -145,8 +219,8 @@ describe('MossPixels component', () => {
     )
 
     render(<MossPixels />)
-    expect(ctx.clearRect).toHaveBeenCalledTimes(1)
-    expect(ctx.fill).toHaveBeenCalled()
+    expect(ctx.fillRect).toHaveBeenCalled()
+    expect(ctx.drawImage).toHaveBeenCalled()
     expect(raf).not.toHaveBeenCalled()
   })
 })
