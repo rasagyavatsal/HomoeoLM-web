@@ -498,6 +498,7 @@ function SidebarSlot({
     <div
       data-sidebar-slot=""
       inert={drawer && !open}
+      aria-hidden={(drawer && !open) || undefined}
       className={cn(
         'flex shrink-0',
         drawer
