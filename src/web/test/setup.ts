@@ -9,8 +9,36 @@ HTMLDialogElement.prototype.showModal = function () {
   this.open = true
   this.querySelector<HTMLElement>('button, input, select, textarea, a[href]')?.focus()
 }
-HTMLDialogElement.prototype.close = function () { this.open = false }
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+}
 window.scrollTo = () => {}
+
+// jsdom does not implement matchMedia; shadcn hooks (e.g. useIsMobile) expect it.
+if (typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
+}
+
+// jsdom does not implement PointerEvent capture or scrollIntoView used by Radix UI primitives.
+if (typeof Element !== 'undefined') {
+  Element.prototype.hasPointerCapture ??= () => false
+  Element.prototype.setPointerCapture ??= () => {}
+  Element.prototype.releasePointerCapture ??= () => {}
+  Element.prototype.scrollIntoView ??= () => {}
+}
 
 // jsdom has no 2D canvas backend; return null quietly instead of logging Not implemented.
 HTMLCanvasElement.prototype.getContext = () => null
