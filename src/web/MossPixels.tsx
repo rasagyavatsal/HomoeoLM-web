@@ -21,12 +21,14 @@ export const MOSS_PALETTE = [
 ] as const
 
 const BUCKET_THRESHOLDS = [0.08, 0.21, 0.36, 0.52, 0.67, 0.79, 0.9, 0.955] as const
-const BUCKET_SPRITE_COUNTS = [12, 14, 14, 14, 12, 10, 6, 5] as const
+const BUCKET_SPRITE_COUNTS = [6, 8, 8, 8, 7, 6, 4, 3] as const
 const MAX_DPR = 2
+// Keeps full 2x Retina up through 1440x900 and phones while bounding 4K/5K software-composited buffers.
+const MAX_CANVAS_PIXELS = 4_500_000
 const POINTER_RADIUS = 132
 const POINTER_BOOST = 0.14
 const CANVAS_BG = '#000000'
-const ATLAS_COLS = 11
+const ATLAS_COLS = 9
 const LUT_SIZE = 1024
 const LUT_MAX = LUT_SIZE - 1
 
@@ -173,11 +175,14 @@ const RAW_TO_SPRITE = new Uint8Array(LUT_SIZE)
 
 interface SpriteAtlas {
   canvas: HTMLCanvasElement
+  source: CanvasImageSource
+  bitmap: ImageBitmap | null
   tilePx: number
   step: number
   dpr: number
   sx: Int16Array
   sy: Int16Array
+  dispose: () => void
 }
 
 function buildSpriteAtlas(step: number, dpr: number): SpriteAtlas | null {
@@ -227,7 +232,41 @@ function buildSpriteAtlas(step: number, dpr: number): SpriteAtlas | null {
     atlasCtx.fill()
   }
 
-  return { canvas: atlasCanvas, tilePx, step, dpr, sx, sy }
+  let disposed = false
+  const atlas: SpriteAtlas = {
+    canvas: atlasCanvas,
+    source: atlasCanvas,
+    bitmap: null,
+    tilePx,
+    step,
+    dpr,
+    sx,
+    sy,
+    dispose: () => {
+      disposed = true
+      if (atlas.bitmap) {
+        atlas.bitmap.close?.()
+        atlas.bitmap = null
+        atlas.source = atlasCanvas
+      }
+    },
+  }
+
+  // Upgrade to an immutable ImageBitmap so per-tile drawImage calls skip canvas snapshot overhead.
+  if (typeof createImageBitmap === 'function') {
+    void createImageBitmap(atlasCanvas)
+      .then((bitmap) => {
+        if (disposed) {
+          bitmap.close?.()
+          return
+        }
+        atlas.bitmap = bitmap
+        atlas.source = bitmap
+      })
+      .catch(() => {})
+  }
+
+  return atlas
 }
 
 function measureHeroLayout(container: HTMLElement, width: number, height: number): HeroLayout {
@@ -366,6 +405,7 @@ export const MossPixels = memo(function MossPixels() {
       step = nextStep
 
       if (canDrawAtlas && (!atlas || atlas.step !== step || atlas.dpr !== dpr)) {
+        atlas?.dispose()
         atlas = buildSpriteAtlas(step, dpr)
       }
 
@@ -463,12 +503,18 @@ export const MossPixels = memo(function MossPixels() {
     const syncGeometry = () => {
       const nextWidth = Math.max(0, Math.round(container.clientWidth))
       const nextHeight = Math.max(0, Math.round(container.clientHeight))
-      const nextDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
       if (nextWidth === 0 || nextHeight === 0) {
         width = 0
         height = 0
         return false
       }
+      const rawDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+      const pixelArea = nextWidth * nextHeight
+      const cappedDpr =
+        pixelArea * rawDpr * rawDpr > MAX_CANVAS_PIXELS
+          ? Math.max(1, Math.floor(Math.sqrt(MAX_CANVAS_PIXELS / pixelArea) * 20) / 20)
+          : rawDpr
+      const nextDpr = Math.min(rawDpr, cappedDpr)
 
       const nextLayout = measureHeroLayout(container, nextWidth, nextHeight)
       const sizeChanged = nextWidth !== width || nextHeight !== height || nextDpr !== dpr
@@ -586,7 +632,7 @@ export const MossPixels = memo(function MossPixels() {
       const ptrRadiusSq = POINTER_RADIUS * POINTER_RADIUS
       const invPtrRadius = 1 / POINTER_RADIUS
 
-      const atlasCanvas = atlas.canvas
+      const atlasSource = atlas.source
       const tilePx = atlas.tilePx
       const spriteSx = atlas.sx
       const spriteSy = atlas.sy
@@ -637,7 +683,7 @@ export const MossPixels = memo(function MossPixels() {
 
           if (state !== prevStates[cellIdx]) {
             prevStates[cellIdx] = state
-            context.drawImage(atlasCanvas, spriteSx[state]!, spriteSy[state]!, tilePx, tilePx, colDx[c]!, dy, tilePx, tilePx)
+            context.drawImage(atlasSource, spriteSx[state]!, spriteSy[state]!, tilePx, tilePx, colDx[c]!, dy, tilePx, tilePx)
           }
         }
       }
@@ -783,6 +829,8 @@ export const MossPixels = memo(function MossPixels() {
 
     return () => {
       stopLoop()
+      atlas?.dispose()
+      atlas = null
       observer.disconnect()
       scrollerEl?.removeEventListener('scroll', onScroll)
       window.removeEventListener('pointermove', onPointerMove)
