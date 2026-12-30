@@ -6,6 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
+    <style>
+      html, body { margin: 0; background: #000000; color: #F2F2F2; }
+      html.js #root > [data-static-fallback] { display: none; }
+    </style>
+    <script>document.documentElement.classList.add('js')</script>
     <meta name="description" content="A reference tool built on classical homoeopathic materia medica and repertories." />
     <meta property="og:title" content="HomoeoLM — AI for Homoeopathy" />
     <meta property="og:description" content="A reference tool built on classical homoeopathic materia medica and repertories." />
@@ -18,7 +23,7 @@
   </head>
   <body>
     <div id="root">
-      <main style="min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:42rem;margin:0 auto;padding:2rem 1.5rem;background:#000000;color:#F2F2F2;font-family:Manrope,system-ui,sans-serif;line-height:1.6;">
+      <main data-static-fallback style="min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:42rem;margin:0 auto;padding:2rem 1.5rem;background:#000000;color:#F2F2F2;font-family:Manrope,system-ui,sans-serif;line-height:1.6;">
         <h1 style="font-size:2rem;font-weight:600;margin:0 0 0.75rem;">HomoeoLM</h1>
         <p style="margin:0 0 1rem;color:#A8A8A8;">
           HomoeoLM is an educational AI reference tool built on classical homoeopathic materia medica and repertories,

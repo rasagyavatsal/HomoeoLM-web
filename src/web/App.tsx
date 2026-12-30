@@ -592,6 +592,7 @@ function Workspace({
     const id = openChat.get()
     return id ? { id } : null
   })
+  const [reopening, setReopening] = useState(() => Boolean(reopen))
   // Only the most recent selection may replace the conversation, even on reload.
   const opening = useRef(reopen)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -699,6 +700,9 @@ function Workspace({
             if (pending && pending.id === reopen.id) chat.open(pending)
           },
         )
+        .finally(() => {
+          if (active && opening.current === reopen) setReopening(false)
+        })
     }
     return () => {
       active = false
@@ -763,6 +767,7 @@ function Workspace({
 
   const startNew = () => {
     opening.current = null
+    setReopening(false)
     openChat.set(null)
     pendingAnswer.clear(current.current.id)
     chat.open(newConversation())
@@ -772,6 +777,7 @@ function Workspace({
 
   const openSaved = async (id: string) => {
     setSidebarOpen(false)
+    setReopening(false)
     const selection = { id }
     opening.current = selection
     if (!library || id === conversation.id || deleting.current.has(id)) return
@@ -846,8 +852,8 @@ function Workspace({
       </div>
       {sidebarShown && <div className="scrim scrim-sidebar" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
-      <main className="main" data-empty={isEmpty || undefined} inert={sidebarShown}>
-        {isEmpty && <MossPixels />}
+      <main className="main" data-empty={(isEmpty && !reopening) || undefined} inert={sidebarShown}>
+        {isEmpty && !reopening && <MossPixels />}
         {drawer && (
           <header className="topbar">
             <button
@@ -872,7 +878,7 @@ function Workspace({
           </header>
         )}
 
-        {isEmpty ? (
+        {reopening && isEmpty ? null : isEmpty ? (
           <div className="scroller scroller-empty" ref={scroller}>
             <div className="reading empty-hero">
               <Welcome key={conversation.id} name={userName} />

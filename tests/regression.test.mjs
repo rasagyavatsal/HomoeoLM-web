@@ -120,6 +120,10 @@ test('404.html and index.html use pure black theme-color and favicon and firebas
   assert.match(html404, /<link rel="icon"/)
   assert.match(html404, /<meta name="theme-color" content="#000000"/)
   assert.match(indexHtml, /<meta name="theme-color" content="#000000"/)
+  assert.match(indexHtml, /html,\s*body\s*\{[^}]*background:\s*#000000/i)
+  assert.match(indexHtml, /html\.js\s+#root\s*>\s*\[data-static-fallback\]\s*\{\s*display:\s*none;?\s*\}/)
+  assert.match(indexHtml, /document\.documentElement\.classList\.add\('js'\)/)
+  assert.match(indexHtml, /<main\s+data-static-fallback/)
 
   const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
   const rootRule = firebaseConfig.hosting.headers.find((h) => h.source === '**')
