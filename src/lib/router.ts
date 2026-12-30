@@ -39,11 +39,16 @@ export function useRoute() {
   const firstRender = useRef(true)
 
   useEffect(() => {
+    const previousRestoration = 'scrollRestoration' in window.history ? window.history.scrollRestoration : null
+    if (previousRestoration) window.history.scrollRestoration = 'manual'
     const onPopState = () => {
       setRoute(normalizeRoute(window.location.pathname))
     }
     window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
+    return () => {
+      window.removeEventListener('popstate', onPopState)
+      if (previousRestoration) window.history.scrollRestoration = previousRestoration
+    }
   }, [])
 
   useLayoutEffect(() => {
