@@ -341,6 +341,7 @@ function AccountMenu({
         align="start"
         sideOffset={8}
         aria-label="Account"
+        aria-labelledby={undefined}
         className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-[10px] border border-border bg-popover p-1 text-popover-foreground shadow-[0_2px_8px_rgb(0_0_0_/_0.4),0_10px_28px_rgb(0_0_0_/_0.45)] ring-0"
       >
         {billing && (

@@ -67,7 +67,11 @@ describe('reply states', () => {
     )
 
     expect(await screen.findByRole('table')).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Remedy' })).toBeInTheDocument()
+    const colHeader = screen.getByRole('columnheader', { name: 'Remedy' })
+    expect(colHeader).toBeInTheDocument()
+    expect(colHeader.className).toContain('[overflow-wrap:normal]')
+    const bubble = screen.getByRole('heading', { name: 'Compare Bryonia and Rhus tox' }).closest('[data-slot="bubble"]')
+    expect(bubble?.className).toContain('*:data-[slot=bubble-content]:bg-moss-primary-soft')
     expect(screen.queryByRole('button', { name: 'Source 1' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy answer' })).toBeInTheDocument()
     const report = screen.getByRole('link', { name: 'Report answer' })

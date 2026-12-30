@@ -70,7 +70,9 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: 
   }
 
   useEffect(() => {
-    if (shown) field.current?.focus()
+    if (!shown) return
+    field.current?.focus()
+    root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [shown])
 
   // Grow with the text, up to max-h-32.

@@ -82,10 +82,14 @@ function Question({ content }: { content: string }) {
   const toggle = () => setOpen((value) => !value)
 
   return (
-    <Bubble variant="outline" align="end" className="max-w-[85%]">
+    <Bubble
+      variant="ghost"
+      align="end"
+      className="max-w-[85%] data-[variant=ghost]:max-w-[85%] *:data-[slot=bubble-content]:rounded-[22px] *:data-[slot=bubble-content]:rounded-br-[6px] *:data-[slot=bubble-content]:border *:data-[slot=bubble-content]:border-moss-primary-border *:data-[slot=bubble-content]:bg-moss-primary-soft *:data-[slot=bubble-content]:px-4 *:data-[slot=bubble-content]:py-3 *:data-[slot=bubble-content]:text-foreground"
+    >
       <BubbleContent
         className={cn(
-          'question-bubble group/question relative rounded-[22px] rounded-br-[6px] border border-moss-primary-border bg-moss-primary-soft px-4 py-3 text-foreground',
+          'question-bubble group/question relative',
           long && 'cursor-pointer pb-6',
         )}
         data-long={long || undefined}

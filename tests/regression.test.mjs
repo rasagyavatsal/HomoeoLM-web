@@ -118,6 +118,10 @@ test('dark-only black palette meets WCAG AA 4.5:1 contrast, stays neutral, and p
   const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
   assert.ok(ratio >= 4.5, `Expected --moss-text-subtle contrast >= 4.5, got ${ratio.toFixed(2)}`)
   assert.match(css, /@media print/)
+  assert.match(css, /@media print\s*\{[\s\S]*html,\s*body\s*\{[^}]*background:\s*#ffffff/i)
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*\.animate-in/)
+  const sidebarSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'Sidebar.tsx'), 'utf8')
+  assert.match(sidebarSrc, /peer-data-\[size=default\]\/menu-button:top-1\/2/)
 })
 
 test('router collapses repeated slashes and syncs Open Graph meta tags on SPA navigation', () => {

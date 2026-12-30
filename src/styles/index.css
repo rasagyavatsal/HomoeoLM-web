@@ -222,6 +222,18 @@
   html {
     scroll-behavior: auto;
   }
+
+  .animate-in,
+  .animate-out {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Override index.html's pre-CSS inline dark fallback once design tokens load (including @media print). */
+html,
+body {
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 @media print {
@@ -258,6 +270,12 @@
     --moss-border: #d4d4d4;
     --moss-border-strong: #a3a3a3;
     --moss-primary: #2c5e1a;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+    color: #000000;
   }
 }
 

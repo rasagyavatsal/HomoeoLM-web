@@ -24,7 +24,7 @@ const components: Components = {
   img: () => null,
   table({ children }) {
     return (
-      <div className="overflow-hidden rounded-[10px] border border-border bg-popover">
+      <div className="overflow-hidden rounded-[10px] border border-border bg-popover [overflow-wrap:normal]">
         <Table className="font-sans text-[0.8125rem] leading-[1.4]">{children}</Table>
       </div>
     )
@@ -40,13 +40,17 @@ const components: Components = {
   },
   th({ children }) {
     return (
-      <TableHead className="h-auto min-w-24 px-3 py-2 align-top font-semibold whitespace-normal text-foreground">
+      <TableHead className="h-auto min-w-24 px-3 py-2 align-top font-semibold whitespace-normal text-foreground [overflow-wrap:normal]">
         {children}
       </TableHead>
     )
   },
   td({ children }) {
-    return <TableCell className="min-w-24 px-3 py-2 align-top whitespace-normal">{children}</TableCell>
+    return (
+      <TableCell className="min-w-24 px-3 py-2 align-top whitespace-normal [overflow-wrap:normal]">
+        {children}
+      </TableCell>
+    )
   },
 }
 

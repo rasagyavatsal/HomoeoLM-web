@@ -130,7 +130,8 @@ test('signs out back to the signed-out homepage and back in to the account’s c
 
   await chooseFromAccountMenu(page, user.email, 'Sign out')
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeHidden()
+  await expect(page.getByRole('navigation', { name: 'Chats' })).toContainText('Your chats will appear here.')
+  await expect(page.getByRole('button', { name: 'fear of the dark' })).toBeHidden()
 
   await signIn(page, user)
   await expect(chatList(page)).toHaveText(['fear of the dark'])

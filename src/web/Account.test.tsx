@@ -641,10 +641,12 @@ it('links legal pages and shows version in the account menu without Android link
   render(<App />)
 
   await userEvent.click(await screen.findByRole('button', { name: 'alice@example.com' }))
+  const menu = screen.getByRole('menu', { name: 'Account' })
+  expect(menu).not.toHaveAttribute('aria-labelledby')
   expect(screen.queryByRole('menuitem', { name: 'Get the Android app' })).not.toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
   expect(screen.getByRole('menuitem', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
-  expect(within(screen.getByRole('menu')).getByText(`v${version}`)).toBeInTheDocument()
+  expect(within(menu).getByText(`v${version}`)).toBeInTheDocument()
 })
 
 it('explains a failed sign-in and offers a password reset', async () => {

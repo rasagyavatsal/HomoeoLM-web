@@ -185,7 +185,7 @@ export function Sidebar({
                               showOnHover
                               onClick={() => onDelete(chat.id)}
                               aria-label={`Delete “${chat.title}”`}
-                              className="top-1/2 right-1.5 size-7 -translate-y-1/2 rounded-[8px] text-muted-foreground transition-[opacity,color,background-color] hover:bg-moss-hover hover:text-destructive peer-data-[active=true]/menu-button:opacity-100 [@media(hover:none)]:opacity-75"
+                              className="top-1/2 right-1.5 size-7 -translate-y-1/2 rounded-[8px] text-muted-foreground transition-[opacity,color,background-color] hover:bg-moss-hover hover:text-destructive peer-data-[size=default]/menu-button:top-1/2 peer-data-[active=true]/menu-button:opacity-100 [@media(hover:none)]:opacity-75"
                             >
                               <Trash2Icon className="size-4" />
                             </SidebarMenuAction>
