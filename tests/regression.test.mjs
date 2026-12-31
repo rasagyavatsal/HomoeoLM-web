@@ -169,9 +169,13 @@ test('404.html and index.html use pure black theme-color and favicon and firebas
   assert.ok(headerKeys.has('x-content-type-options'))
   assert.ok(headerKeys.has('referrer-policy'))
   assert.ok(headerKeys.has('x-frame-options'))
+  assert.equal(
+    rootRule?.headers.find((h) => h.key.toLowerCase() === 'cross-origin-opener-policy')?.value,
+    'same-origin-allow-popups',
+  )
 })
 
-test('all HTML entry points share Manrope even without JavaScript', () => {
+test('all HTML entry points share Manrope even without JavaScript, avoid render-blocking CSS, and emit source maps', () => {
   const css = readDist('fonts/manrope.css')
   assert.match(css, /@font-face\s*{[^}]*font-family:\s*'Manrope'/)
   assert.match(css, /body\s*{[^}]*font-family:\s*'Manrope'/)
@@ -179,9 +183,36 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
   assert.ok(font && fs.existsSync(path.join(distDir, font)), 'Missing bundled Manrope font')
   for (const page of ['index.html', 'billing/index.html', 'privacy/index.html', 'terms/index.html', '404.html']) {
     const html = readDist(page)
-    assert.match(html, /<link rel="stylesheet" href="\/fonts\/manrope.css"/, page)
+    assert.match(html, /@font-face\s*\{[^}]*font-family:\s*'Manrope'/, page)
+    assert.match(html, /<link rel="preload" href="\/fonts\/manrope-latin-wght-normal\.woff2" as="font" type="font\/woff2" crossorigin\s*\/>/, page)
+    assert.doesNotMatch(html, /<link\s+rel="stylesheet"/, `${page} should not have render-blocking external stylesheets`)
     assert.doesNotMatch(html, /font-family:\s*system-ui/, page)
   }
+
+  // Only API-backed routes should preconnect/preload `/api/config`.
+  for (const page of ['index.html', 'billing/index.html']) {
+    const html = readDist(page)
+    assert.match(html, /<link rel="preconnect" href="https?:\/\//, page)
+    assert.match(html, /<link rel="preload" href="https?:\/\/[^"]+\/api\/config" as="fetch" crossorigin="anonymous" \/>/, page)
+  }
+  for (const page of ['privacy/index.html', 'terms/index.html', '404.html']) {
+    const html = readDist(page)
+    assert.doesNotMatch(html, /\/api\/config/, page)
+  }
+
+  // Every built JS bundle should have a matching source map for Lighthouse valid-source-maps.
+  const assetsDir = path.join(distDir, 'assets')
+  const jsFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'))
+  assert.ok(jsFiles.length > 0, 'Expected built JS assets')
+  for (const jsFile of jsFiles) {
+    assert.ok(fs.existsSync(path.join(assetsDir, `${jsFile}.map`)), `Missing source map for ${jsFile}`)
+  }
+
+  // Main entry bundle stays lightweight without statically pulling in Firebase Auth or react-markdown.
+  const entryScript = readDist('index.html').match(/src="\/(assets\/index-[^"]+\.js)"/)?.[1]
+  assert.ok(entryScript, 'Expected entry script in index.html')
+  const entryCode = readDist(entryScript)
+  assert.doesNotMatch(entryCode, /browserPopupRedirectResolver|signInWithPopup|react-markdown/)
 })
 
 test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, no Android Play links, uses vatsalrasagya1@gmail.com for reports', () => {
