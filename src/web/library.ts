@@ -11,7 +11,7 @@ import type {
   SavedConversation,
   SavedMessage,
 } from './contracts.ts'
-import { ApiError, INTERRUPTED_DETAIL, ShownError, apiUrl, failure } from './api.ts'
+import { ApiError, INTERRUPTED_DETAIL, ShownError, apiUrl, failure } from './http.ts'
 import { type Conversation, type Message, savedMessages, titleFrom } from './conversation.ts'
 import { readStorage, writeStorage } from '../lib/storage.ts'
 

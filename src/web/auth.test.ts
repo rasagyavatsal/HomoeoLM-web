@@ -16,6 +16,13 @@ const firebaseMock = vi.hoisted(() => {
   return {
     user: null as FakeUser | null,
     listeners: new Set<(user: FakeUser | null) => void>(),
+    initializeAuth: vi.fn(),
+    signInWithPopup: vi.fn(),
+    getRedirectResult: vi.fn(async (..._args: unknown[]) => null),
+    browserPopupRedirectResolver: { type: 'popupRedirectResolver' },
+    indexedDBLocalPersistence: { type: 'LOCAL_IDB' },
+    browserLocalPersistence: { type: 'LOCAL' },
+    browserSessionPersistence: { type: 'SESSION' },
     emit() {
       for (const listener of this.listeners) listener(this.user)
     },
@@ -27,34 +34,46 @@ vi.mock('firebase/app', () => ({
   initializeApp: () => ({ name: '[DEFAULT]' }),
 }))
 
-vi.mock('firebase/auth', () => ({
-  getAuth: () => ({
+vi.mock('firebase/auth', () => {
+  const authInstance = {
     get currentUser() {
       return firebaseMock.user
     },
     useDeviceLanguage() {},
-  }),
-  connectAuthEmulator: vi.fn(),
-  onIdTokenChanged: (_auth: unknown, listener: (user: typeof firebaseMock.user) => void) => {
-    firebaseMock.listeners.add(listener)
-    listener(firebaseMock.user)
-    return () => firebaseMock.listeners.delete(listener)
-  },
-  signInAnonymously: vi.fn(),
-  signInWithEmailAndPassword: vi.fn(),
-  createUserWithEmailAndPassword: vi.fn(),
-  linkWithCredential: vi.fn(),
-  linkWithPopup: vi.fn(),
-  signInWithCredential: vi.fn(),
-  signInWithPopup: vi.fn(),
-  sendEmailVerification: vi.fn(),
-  sendPasswordResetEmail: vi.fn(),
-  signOut: vi.fn(),
-  EmailAuthProvider: { credential: vi.fn() },
-  GoogleAuthProvider: class {
-    static credentialFromError = vi.fn()
-  },
-}))
+  }
+  return {
+    initializeAuth: (...args: unknown[]) => {
+      firebaseMock.initializeAuth(...args)
+      return authInstance
+    },
+    getAuth: () => authInstance,
+    indexedDBLocalPersistence: firebaseMock.indexedDBLocalPersistence,
+    browserLocalPersistence: firebaseMock.browserLocalPersistence,
+    browserSessionPersistence: firebaseMock.browserSessionPersistence,
+    browserPopupRedirectResolver: firebaseMock.browserPopupRedirectResolver,
+    getRedirectResult: (...args: unknown[]) => firebaseMock.getRedirectResult(...args),
+    connectAuthEmulator: vi.fn(),
+    onIdTokenChanged: (_auth: unknown, listener: (user: typeof firebaseMock.user) => void) => {
+      firebaseMock.listeners.add(listener)
+      listener(firebaseMock.user)
+      return () => firebaseMock.listeners.delete(listener)
+    },
+    signInAnonymously: vi.fn(),
+    signInWithEmailAndPassword: vi.fn(),
+    createUserWithEmailAndPassword: vi.fn(),
+    linkWithCredential: vi.fn(),
+    linkWithPopup: vi.fn(),
+    signInWithCredential: vi.fn(),
+    signInWithPopup: (...args: unknown[]) => firebaseMock.signInWithPopup(...args),
+    sendEmailVerification: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
+    signOut: vi.fn(),
+    EmailAuthProvider: { credential: vi.fn() },
+    GoogleAuthProvider: class {
+      static credentialFromError = vi.fn()
+    },
+  }
+})
 
 const CONFIG = { apiKey: 'key', authDomain: 'demo.firebaseapp.com', projectId: 'demo' }
 
@@ -62,6 +81,9 @@ beforeEach(() => {
   sessionStorage.clear()
   firebaseMock.listeners.clear()
   firebaseMock.user = null
+  firebaseMock.initializeAuth.mockClear()
+  firebaseMock.signInWithPopup.mockClear()
+  firebaseMock.getRedirectResult.mockClear()
 })
 
 describe('auth refresh token ordering', () => {
@@ -143,6 +165,38 @@ describe('auth refresh token ordering', () => {
     await expect(client.token('previous-account')).rejects.toThrow('Please sign in again.')
     expect(await client.token()).toBe('refreshed-token')
     expect(refreshed).toBe(true)
+  })
+})
+
+describe('lazy popup redirect resolver', () => {
+  it('initializes Firebase Auth without popupRedirectResolver and passes it lazily for Google sign-in', async () => {
+    const client = await connectAuth(CONFIG)
+    expect(firebaseMock.initializeAuth).toHaveBeenCalledWith(
+      { name: '[DEFAULT]' },
+      {
+        persistence: [
+          firebaseMock.indexedDBLocalPersistence,
+          firebaseMock.browserLocalPersistence,
+          firebaseMock.browserSessionPersistence,
+        ],
+      },
+    )
+    expect(firebaseMock.getRedirectResult).not.toHaveBeenCalled()
+
+    client.prepareGoogleSignIn?.()
+    await vi.waitFor(() =>
+      expect(firebaseMock.getRedirectResult).toHaveBeenCalledWith(
+        expect.anything(),
+        firebaseMock.browserPopupRedirectResolver,
+      ),
+    )
+
+    await client.signInWithGoogle()
+    expect(firebaseMock.signInWithPopup).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      firebaseMock.browserPopupRedirectResolver,
+    )
   })
 })
 

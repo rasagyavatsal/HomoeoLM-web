@@ -1,21 +1,5 @@
-import {
-  EmailAuthProvider,
-  GoogleAuthProvider,
-  type Auth,
-  type AuthError,
-  type User,
-  createUserWithEmailAndPassword,
-  linkWithCredential,
-  linkWithPopup,
-  onIdTokenChanged,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithCredential,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth'
-import { type FormEvent, type MouseEvent, useCallback, useEffect, useId, useState } from 'react'
+import type { Auth, AuthError, User } from 'firebase/auth'
+import { type FormEvent, type MouseEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
 
 import { Alert } from '@/components/ui/alert'
@@ -38,7 +22,14 @@ import {
 } from '@/lib/billing'
 import type { RoutePath } from '@/lib/router'
 import { authErrorMessage, clearPendingMergeToken, rememberPendingMergeToken } from '@/web/auth.ts'
+import { onIdTokenChanged, signOut } from '@/web/firebase-auth-core.ts'
 import { GoogleMark } from '@/web/icons.tsx'
+
+let billingActionsPromise: Promise<typeof import('@/web/firebase-auth-actions.ts')> | null = null
+function loadBillingAuthActions() {
+  billingActionsPromise ??= import('@/web/firebase-auth-actions.ts')
+  return billingActionsPromise
+}
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -63,6 +54,15 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [returnedFromCheckout] = useState(() => new URLSearchParams(window.location.search).get('checkout') === 'return')
+  const googlePreparedRef = useRef(false)
+
+  const prepareGoogleSignIn = useCallback(() => {
+    if (!auth || googlePreparedRef.current) return
+    googlePreparedRef.current = true
+    void loadBillingAuthActions()
+      .then((actions) => actions.getRedirectResult(auth, actions.browserPopupRedirectResolver))
+      .catch(() => {})
+  }, [auth])
 
   useEffect(() => {
     let active = true
@@ -152,24 +152,26 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setBusyAction('auth')
     setError(null)
     setNotice(null)
-    const provider = new GoogleAuthProvider()
-    const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
     try {
+      const actions = await loadBillingAuthActions()
+      const provider = new actions.GoogleAuthProvider()
+      const resolver = actions.browserPopupRedirectResolver
+      const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
       if (!anonymous) {
-        await signInWithPopup(auth, provider)
+        await actions.signInWithPopup(auth, provider, resolver)
         return
       }
       try {
-        await linkWithPopup(anonymous, provider)
+        await actions.linkWithPopup(anonymous, provider, resolver)
       } catch (linkError) {
         const code = typeof linkError === 'object' && linkError !== null && 'code' in linkError ? String(linkError.code) : ''
         if (code !== 'auth/credential-already-in-use' && code !== 'auth/email-already-in-use') throw linkError
         const anonToken = await anonymous.getIdToken(false).catch(() => null)
         if (anonToken) rememberPendingMergeToken(anonToken)
         try {
-          const existingCredential = GoogleAuthProvider.credentialFromError(linkError as AuthError)
-          if (existingCredential) await signInWithCredential(auth, existingCredential)
-          else await signInWithPopup(auth, provider)
+          const existingCredential = actions.GoogleAuthProvider.credentialFromError(linkError as AuthError)
+          if (existingCredential) await actions.signInWithCredential(auth, existingCredential)
+          else await actions.signInWithPopup(auth, provider, resolver)
         } catch (signInError) {
           if (anonToken) clearPendingMergeToken(anonToken)
           throw signInError
@@ -190,15 +192,16 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setError(null)
     setNotice(null)
     try {
+      const actions = await loadBillingAuthActions()
       if (mode === 'reset') {
-        await sendPasswordResetEmail(auth, email.trim())
+        await actions.sendPasswordResetEmail(auth, email.trim())
         setNotice('Password reset link sent. Check your inbox.')
       } else if (mode === 'signup') {
         const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
         const cred = anonymous
-          ? await linkWithCredential(anonymous, EmailAuthProvider.credential(email.trim(), password))
-          : await createUserWithEmailAndPassword(auth, email.trim(), password)
-        await sendEmailVerification(cred.user).catch(() => {})
+          ? await actions.linkWithCredential(anonymous, actions.EmailAuthProvider.credential(email.trim(), password))
+          : await actions.createUserWithEmailAndPassword(auth, email.trim(), password)
+        await actions.sendEmailVerification(cred.user).catch(() => {})
         setNotice('Account created. Verify your email address from the link we sent, then refresh this page.')
       } else {
         const anonToken = auth.currentUser?.isAnonymous
@@ -206,7 +209,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           : null
         if (anonToken) rememberPendingMergeToken(anonToken)
         try {
-          await signInWithEmailAndPassword(auth, email.trim(), password)
+          await actions.signInWithEmailAndPassword(auth, email.trim(), password)
         } catch (signInError) {
           if (anonToken) clearPendingMergeToken(anonToken)
           throw signInError
@@ -225,7 +228,8 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setBusyAction('auth')
     setError(null)
     try {
-      await sendEmailVerification(user)
+      const actions = await loadBillingAuthActions()
+      await actions.sendEmailVerification(user)
       setNotice(`Verification link sent to ${user.email}.`)
     } catch (err: unknown) {
       setError(authErrorMessage(err) || 'Could not send verification email.')
@@ -402,11 +406,25 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           <Card className="rounded-2xl border border-border bg-popover py-6 shadow-none ring-0 md:py-7">
             <CardContent className="px-6 md:px-7">
               {loadingConfig ? (
-                <div role="status" className="max-w-md space-y-3">
+                <div role="status" className="min-h-[25rem] max-w-md space-y-5">
                   <span className="sr-only">Loading account settings…</span>
-                  <Skeleton className="h-6 w-44" />
-                  <Skeleton className="h-4 w-64" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-7 w-52" />
+                    <Skeleton className="h-4 w-72" />
+                  </div>
                   <Skeleton className="h-11 w-full rounded-[10px]" />
+                  <Skeleton className="h-4 w-full" />
+                  <div className="space-y-3.5">
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-4 w-14" />
+                      <Skeleton className="h-11 w-full rounded-[10px]" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-11 w-full rounded-[10px]" />
+                    </div>
+                    <Skeleton className="h-11 w-full rounded-[10px]" />
+                  </div>
                 </div>
               ) : !auth ? (
                 <p className="text-[15px] text-muted-foreground">
@@ -439,6 +457,8 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                         type="button"
                         variant="outline"
                         disabled={busyAction !== null}
+                        onPointerEnter={prepareGoogleSignIn}
+                        onFocus={prepareGoogleSignIn}
                         onClick={handleGoogleSignIn}
                         className={`${secondaryButtonClass} w-full`}
                       >

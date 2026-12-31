@@ -21,7 +21,15 @@ vi.mock('firebase/auth', () => ({
   GoogleAuthProvider: class {
     static credentialFromError = vi.fn(() => null)
   },
+  browserLocalPersistence: {},
+  browserPopupRedirectResolver: {},
+  browserSessionPersistence: {},
+  connectAuthEmulator: vi.fn(),
   createUserWithEmailAndPassword: vi.fn(),
+  getAuth: vi.fn(() => ({ currentUser: mockState.user, useDeviceLanguage() {} })),
+  getRedirectResult: vi.fn(async () => null),
+  indexedDBLocalPersistence: {},
+  initializeAuth: vi.fn(() => ({ currentUser: mockState.user, useDeviceLanguage() {} })),
   linkWithCredential: vi.fn(),
   linkWithPopup: vi.fn(),
   onIdTokenChanged: (_auth: unknown, cb: (user: unknown) => void) => {

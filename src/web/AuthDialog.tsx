@@ -1,10 +1,10 @@
-import { type FormEvent, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { errorMessage } from './api.ts'
+import { errorMessage } from './http.ts'
 import { type AuthClient, authErrorMessage } from './auth.ts'
 import { Dialog } from './Dialog.tsx'
 import { GoogleMark } from './icons.tsx'
@@ -37,6 +37,10 @@ export function AuthDialog({
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [working, setWorking] = useState(false)
+
+  useEffect(() => {
+    auth.prepareGoogleSignIn?.()
+  }, [auth])
 
   async function attempt(action: () => Promise<void>, after: (() => void) | undefined = onClose) {
     setWorking(true)

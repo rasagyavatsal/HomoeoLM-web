@@ -1,7 +1,7 @@
 /** Sign-in through Firebase Authentication, loaded only when the server has accounts. */
 
 import type { AuthConfig } from './contracts.ts'
-import { ShownError } from './api.ts'
+import { ShownError } from './http.ts'
 import { readStorage, writeStorage } from '../lib/storage.ts'
 
 export interface Account {
@@ -25,6 +25,8 @@ export interface AuthClient {
   pendingMergeToken(): string | null
   /** Forget `token` once its anonymous session has been merged. */
   clearPendingMergeToken(token: string): void
+  /** Pre-warm the popup resolver when the sign-in UI opens so Google popups open immediately on click. */
+  prepareGoogleSignIn?(): void
   signIn(email: string, password: string): Promise<void>
   /** Create the account (linking any anonymous guest session) and send its email verification link. */
   signUp(email: string, password: string): Promise<void>
@@ -37,9 +39,18 @@ export interface AuthClient {
   signOut(): Promise<void>
 }
 
-const connectedEmulators = new WeakSet<object>()
 const PENDING_MERGE_KEY = 'HomoeoLM.pendingMerge'
 let fallbackPendingMerge: string | null = null
+let actionsPromise: Promise<typeof import('./firebase-auth-actions.ts')> | null = null
+
+function loadAuthActions() {
+  actionsPromise ??= import('./firebase-auth-actions.ts')
+  return actionsPromise
+}
+
+export function preloadAuthCore(): void {
+  void import('./firebase-auth-core.ts').catch(() => {})
+}
 
 export function rememberPendingMergeToken(token: string | null): void {
   fallbackPendingMerge = token
@@ -62,27 +73,14 @@ export function clearPendingMergeToken(token: string): void {
   if (getPendingMergeToken() === token) rememberPendingMergeToken(null)
 }
 
-export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<AuthClient> {
-  const [{ getApps, initializeApp }, firebase] = await Promise.all([
-    import('firebase/app'),
-    import('firebase/auth'),
-  ])
-  const existing = getApps().find((app) => app.name === '[DEFAULT]')
-  const app = existing ?? initializeApp(config)
-  const auth = firebase.getAuth(app)
-  if (emulator && !connectedEmulators.has(auth)) {
-    try {
-      firebase.connectAuthEmulator(auth, emulator, { disableWarnings: true })
-    } catch {
-      // Emulator may already be attached on this instance.
-    }
-    connectedEmulators.add(auth)
-  }
-  auth.useDeviceLanguage()
+export async function connectAuth(config: AuthConfig): Promise<AuthClient> {
+  const { initFirebaseAuthCore, onIdTokenChanged, signOut } = await import('./firebase-auth-core.ts')
+  const auth = initFirebaseAuthCore(config)
 
   let anonInFlight: Promise<void> | null = null
   let refreshing: Promise<boolean> | null = null
   let isRefreshing = false
+  let popupPrepared = false
   const listeners = new Set<(account: Account | null) => void>()
 
   const toAccount = (user: typeof auth.currentUser): Account | null =>
@@ -115,7 +113,7 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     // so downstream API calls carry `email_verified: true` instead of the stale token from `reload()`.
     subscribe: (listener) => {
       listeners.add(listener)
-      const unsubscribe = firebase.onIdTokenChanged(auth, (user) => {
+      const unsubscribe = onIdTokenChanged(auth, (user) => {
         if (isRefreshing && user?.emailVerified) return
         listener(toAccount(user))
       })
@@ -138,8 +136,8 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     async signInAnonymously() {
       if (auth.currentUser) return
       if (!anonInFlight) {
-        anonInFlight = firebase
-          .signInAnonymously(auth)
+        anonInFlight = loadAuthActions()
+          .then((actions) => actions.signInAnonymously(auth))
           .then(() => {})
           .finally(() => {
             anonInFlight = null
@@ -149,33 +147,43 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     },
     pendingMergeToken: getPendingMergeToken,
     clearPendingMergeToken,
+    prepareGoogleSignIn() {
+      if (popupPrepared) return
+      popupPrepared = true
+      void loadAuthActions()
+        .then((actions) => actions.getRedirectResult(auth, actions.browserPopupRedirectResolver))
+        .catch(() => {})
+    },
     async signIn(email, password) {
-      const anonToken = await currentAnonymousToken()
+      const [actions, anonToken] = await Promise.all([loadAuthActions(), currentAnonymousToken()])
       if (anonToken) rememberPendingMergeToken(anonToken)
       try {
-        await firebase.signInWithEmailAndPassword(auth, email, password)
+        await actions.signInWithEmailAndPassword(auth, email, password)
       } catch (error) {
         if (anonToken) clearPendingMergeToken(anonToken)
         throw error
       }
     },
     async signUp(email, password) {
+      const actions = await loadAuthActions()
       const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
       const user = anonymous
-        ? (await firebase.linkWithCredential(anonymous, firebase.EmailAuthProvider.credential(email, password))).user
-        : (await firebase.createUserWithEmailAndPassword(auth, email, password)).user
+        ? (await actions.linkWithCredential(anonymous, actions.EmailAuthProvider.credential(email, password))).user
+        : (await actions.createUserWithEmailAndPassword(auth, email, password)).user
       // The account exists either way; a link that fails to send can be sent again from the menu.
-      await firebase.sendEmailVerification(user).catch(() => {})
+      await actions.sendEmailVerification(user).catch(() => {})
     },
     async signInWithGoogle() {
-      const provider = new firebase.GoogleAuthProvider()
+      const actions = await loadAuthActions()
+      const provider = new actions.GoogleAuthProvider()
+      const resolver = actions.browserPopupRedirectResolver
       const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
       if (!anonymous) {
-        await firebase.signInWithPopup(auth, provider)
+        await actions.signInWithPopup(auth, provider, resolver)
         return
       }
       try {
-        await firebase.linkWithPopup(anonymous, provider)
+        await actions.linkWithPopup(anonymous, provider, resolver)
       } catch (error) {
         const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
         if (code !== 'auth/credential-already-in-use' && code !== 'auth/email-already-in-use') {
@@ -185,11 +193,13 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
         const anonToken = await currentAnonymousToken()
         if (anonToken) rememberPendingMergeToken(anonToken)
         try {
-          const existingCredential = firebase.GoogleAuthProvider.credentialFromError(error as Parameters<typeof firebase.GoogleAuthProvider.credentialFromError>[0])
+          const existingCredential = actions.GoogleAuthProvider.credentialFromError(
+            error as Parameters<typeof actions.GoogleAuthProvider.credentialFromError>[0],
+          )
           if (existingCredential) {
-            await firebase.signInWithCredential(auth, existingCredential)
+            await actions.signInWithCredential(auth, existingCredential)
           } else {
-            await firebase.signInWithPopup(auth, provider)
+            await actions.signInWithPopup(auth, provider, resolver)
           }
         } catch (signInError) {
           if (anonToken) clearPendingMergeToken(anonToken)
@@ -200,7 +210,8 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     async sendVerification() {
       const user = auth.currentUser
       if (!user) throw new ShownError('Please sign in again.')
-      await firebase.sendEmailVerification(user)
+      const actions = await loadAuthActions()
+      await actions.sendEmailVerification(user)
     },
     async refresh() {
       const user = auth.currentUser
@@ -221,10 +232,13 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
       }
       return refreshing
     },
-    resetPassword: (email) => firebase.sendPasswordResetEmail(auth, email),
+    async resetPassword(email) {
+      const actions = await loadAuthActions()
+      await actions.sendPasswordResetEmail(auth, email)
+    },
     async signOut() {
       rememberPendingMergeToken(null)
-      await firebase.signOut(auth)
+      await signOut(auth)
     },
   }
 }

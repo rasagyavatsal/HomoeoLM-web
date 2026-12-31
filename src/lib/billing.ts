@@ -1,7 +1,7 @@
-import { type Auth, type User, connectAuthEmulator, getAuth } from 'firebase/auth'
-import { getApps, initializeApp } from 'firebase/app'
+import type { Auth, User } from 'firebase/auth'
 
-import { ApiError, apiUrl, failure } from '@/web/api.ts'
+import { initFirebaseAuthCore } from '@/web/firebase-auth-core.ts'
+import { ApiError, apiUrl, failure } from '@/web/http.ts'
 import type {
   AuthConfig,
   BillingStatus,
@@ -13,28 +13,8 @@ import type {
 
 export { ApiError, type AuthConfig, type BillingStatus, type ClientConfig, type UsageQuota }
 
-const connectedEmulators = new WeakSet<Auth>()
-
 export function initFirebaseAuth(config: AuthConfig): Auth {
-  const existing = getApps().find((app) => app.name === '[DEFAULT]')
-  const app =
-    existing ??
-    initializeApp({
-      apiKey: config.apiKey,
-      authDomain: config.authDomain,
-      projectId: config.projectId,
-    })
-  const auth = getAuth(app)
-  if (config.emulator && !connectedEmulators.has(auth)) {
-    try {
-      connectAuthEmulator(auth, config.emulator, { disableWarnings: true })
-    } catch {
-      // Emulator may already have been attached before a route transition.
-    }
-    connectedEmulators.add(auth)
-  }
-  auth.useDeviceLanguage()
-  return auth
+  return initFirebaseAuthCore(config)
 }
 
 async function readJson<T>(response: Response): Promise<T> {
