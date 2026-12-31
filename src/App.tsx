@@ -1,31 +1,35 @@
-import { SiteFooter } from '@/components/SiteFooter'
-import { SiteHeader } from '@/components/SiteHeader'
+import { Suspense, lazy } from 'react'
+
 import { useRoute } from '@/lib/router'
-import { BillingPage } from '@/pages/BillingPage'
-import { PrivacyPage } from '@/pages/PrivacyPage'
-import { TermsPage } from '@/pages/TermsPage'
-import ChatApp from '@/web/App.tsx'
+
+const ChatApp = lazy(() => import('@/web/App.tsx'))
+const SiteChrome = lazy(() => import('@/components/SiteChrome'))
+const BillingPage = lazy(() => import('@/pages/BillingPage').then((m) => ({ default: m.BillingPage })))
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('@/pages/TermsPage').then((m) => ({ default: m.TermsPage })))
 
 export function App() {
   const { route, navigate } = useRoute()
 
   if (route === '/') {
-    return <ChatApp onNavigate={navigate} />
+    return (
+      <Suspense fallback={null}>
+        <ChatApp onNavigate={navigate} />
+      </Suspense>
+    )
   }
 
   return (
-    <>
-      <SiteHeader onNavigate={navigate} />
-
-      {route === '/billing' ? (
-        <BillingPage onNavigate={navigate} />
-      ) : route === '/privacy' ? (
-        <PrivacyPage />
-      ) : (
-        <TermsPage onNavigate={navigate} />
-      )}
-
-      <SiteFooter onNavigate={navigate} />
-    </>
+    <Suspense fallback={null}>
+      <SiteChrome onNavigate={navigate}>
+        {route === '/billing' ? (
+          <BillingPage onNavigate={navigate} />
+        ) : route === '/privacy' ? (
+          <PrivacyPage />
+        ) : (
+          <TermsPage onNavigate={navigate} />
+        )}
+      </SiteChrome>
+    </Suspense>
   )
 }

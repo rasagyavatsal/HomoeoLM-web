@@ -630,7 +630,7 @@ it('deletes the account after confirmation with subscription warning', async () 
 
   await userEvent.click(screen.getByRole('button', { name: 'alice@example.com' }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Delete account…' }))
-  const dialog = screen.getByRole('dialog', { name: 'Delete your account?' })
+  const dialog = await screen.findByRole('dialog', { name: 'Delete your account?' })
   expect(within(dialog).getByText(/active subscription/i)).toBeInTheDocument()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete account' }))
 

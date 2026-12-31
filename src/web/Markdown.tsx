@@ -17,10 +17,9 @@ const load = async () => {
 
 const LazyMarkdown = lazy(load)
 
-// Fetch it once the page has loaded, so it is normally ready before the first answer arrives.
-if (typeof document !== 'undefined') {
-  if (document.readyState === 'complete') void load()
-  else window.addEventListener('load', () => void load(), { once: true })
+/** Preload the markdown renderer once a real conversation is opened or started. */
+export function preloadMarkdown(): void {
+  void load()
 }
 
 /** Markdown with GFM table support, shown as plain text until the renderer has loaded. */
