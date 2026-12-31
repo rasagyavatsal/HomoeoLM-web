@@ -7,6 +7,19 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [13.1.1](https://github.com/rasagyavatsal/HomoeoLM-web/compare/v13.1.0...v13.1.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **web:** inline CSS and font face, emit source maps, and add COOP header ([370e38b](https://github.com/rasagyavatsal/HomoeoLM-web/commit/370e38b1e55ab76b3bf69e521080dd5b8e428c2e))
+
+
+### Performance Improvements
+
+* **web:** code-split routes, workspace, markdown, and account menu ([e88566a](https://github.com/rasagyavatsal/HomoeoLM-web/commit/e88566a73e13b02dac44067c66dc25b069d419b3))
+* **web:** defer Firebase Auth popup iframe and stabilize billing skeleton ([7b7826d](https://github.com/rasagyavatsal/HomoeoLM-web/commit/7b7826d61d5149739fb26a6bde575d7585c335b5))
+
 ## [13.1.0](https://github.com/rasagyavatsal/HomoeoLM-web/compare/v13.0.0...v13.1.0) (2026-12-30)
 
 
